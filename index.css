@@ -1,0 +1,81 @@
+/* :root {
+  background: powderblue;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    "Open Sans",
+    "Helvetica Neue",
+    sans-serif;
+} */
+:root {
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+
+  --radius: 1rem;
+
+  /* Garden patch palette */
+  --background: hsl(85 30% 95%);
+  --foreground: hsl(140 20% 15%);
+  --card: hsl(85 30% 97%);
+  --primary: hsl(35 90% 55%);
+  --primary-foreground: hsl(35 10% 98%);
+  --muted: hsl(85 15% 88%);
+  --muted-foreground: hsl(140 10% 40%);
+
+  /* Game-specific tokens */
+  --dirt: hsl(30 25% 30%);
+  --mole: hsl(25 40% 45%);
+  --mole-nose: hsl(340 70% 80%);
+  --game-board: hsl(0 0% 100% / 40%);
+  --shadow-board: 0 20px 50px -12px hsl(140 20% 15% / 5%);
+  --shadow-button: 0 8px 0 0 hsl(35 90% 40%);
+
+  --ease-elastic: cubic-bezier(0.68, -0.6, 0.32, 1.6);
+}
+
+/* Optional dark theme — toggle by adding class="dark" to <html> */
+.dark {
+  --background: hsl(140 20% 12%);
+  --foreground: hsl(85 20% 95%);
+  --card: hsl(140 18% 15%);
+  --primary: hsl(35 90% 55%);
+  --primary-foreground: hsl(35 10% 10%);
+  --muted: hsl(140 15% 22%);
+  --muted-foreground: hsl(85 10% 60%);
+  --dirt: hsl(30 20% 25%);
+  --mole: hsl(25 30% 50%);
+  --mole-nose: hsl(340 60% 70%);
+  --game-board: hsl(140 20% 12% / 40%);
+  --shadow-board: 0 20px 50px -12px hsl(0 0% 0% / 20%);
+  --shadow-button: 0 8px 0 0 hsl(35 90% 35%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+header {
+  display: none; /* unused placeholder from original markup */
+}
