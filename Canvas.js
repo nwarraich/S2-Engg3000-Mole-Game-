@@ -1,6 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { canvasStyles } from "./canvas-styles.js";
-import "./Scoreboard.js";
+import "./scoreboard.js";
 import { hammerCursorTemplate } from "./hammer-cursor.js";
 
 var GAME_DURATION = 30;
@@ -61,6 +61,7 @@ class Canvas extends LitElement {
     this.gameOver = false;
     this.activeHoles = new Set();
     this.hitEffects = {};
+    this._hitPoints = {};
     this.countdownVal = -1;
 
     this._tickInterval = null;
@@ -237,9 +238,15 @@ class Canvas extends LitElement {
 
     this.score = this.score + points;
 
+    this._hitPoints[holeIndex] = points;
+
     this.updateComplete.then(() => this._pulseCombo());
 
-    this.hitEffects = { ...this.hitEffects, [holeIndex]: Date.now() };
+    this.hitEffects = {
+      ...this.hitEffects,
+      [holeIndex]: Date.now(),
+      points: points,
+    };
     if (
       this.level <= this.level_targets.length &&
       this.score >= this.level_targets[this.level - 1]
@@ -252,6 +259,7 @@ class Canvas extends LitElement {
       const rest = { ...this.hitEffects };
       delete rest[holeIndex];
       this.hitEffects = rest;
+      delete this._hitPoints[holeIndex];
     }, 800);
     this._hitTimeouts.add(hitTimer);
   }
@@ -357,7 +365,7 @@ class Canvas extends LitElement {
             <div class="stat-block left">
               <span class="stat-label">Current Score</span>
               <div class="stat-value score">${formatScore(this.score)}</div>
-              ${this.streak >= 4
+              ${this.streak >= 2
                 ? html`<div class="combo-badge">
                     ×${getMultiplier(this.streak)} COMBO
                   </div>`
@@ -463,6 +471,7 @@ class Canvas extends LitElement {
 
   _renderHole(i) {
     const isActive = this.activeHoles.has(i);
+    const hitData = this.hitEffects[i];
     const isHit = Boolean(this.hitEffects[i]);
     const isEscaping = this._escapingHoles?.has(i);
     const moleClass = `mole${isActive ? " up" : ""}${isHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
@@ -489,7 +498,9 @@ class Canvas extends LitElement {
                   <span class="speck"></span>
                   <span class="speck"></span>
                 </div>
-                <div class="score-float">+${POINTS_PER_HIT}</div>
+                <div class="score-float">
+                  +${this._hitPoints[i] || POINTS_PER_HIT}
+                </div>
               `
             : ""}
         </div>
