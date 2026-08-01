@@ -713,17 +713,15 @@ export const canvasStyles = css`
     font-size: 14px;
 
     cursor: pointer;
-    font-weight: 600;
+    font-weight: 500;
   }
   .mode-2d:hover {
     background: rgb(58, 58, 58);
     border-top-left-radius: 5px;
     border-bottom-left-radius: 5px;
-    color: white;
   }
   .mode-2d.clicked {
     background: orange;
-    color: white;
     border-top-left-radius: 5px;
     border-bottom-left-radius: 5px;
   }
@@ -732,11 +730,9 @@ export const canvasStyles = css`
     background: rgb(58, 58, 58);
     border-top-right-radius: 5px;
     border-bottom-right-radius: 5px;
-    color: white;
   }
   .mode-3d.clicked {
     background: orange;
-    color: white;
     border-top-right-radius: 5px;
     border-bottom-right-radius: 5px;
   }

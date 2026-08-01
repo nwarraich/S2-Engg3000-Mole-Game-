@@ -504,6 +504,12 @@ class Canvas extends LitElement {
         ?disabled=${!isActive}
         aria-label=${isActive ? "Whack the mole" : "Empty hole"}
         @click=${() => this.whack(i)}
+        @mouseenter=${() => {
+          if (this.mode2D) {
+            return;
+          }
+          this.whack(i);
+        }}
       >
         <div class="hole-inner">
           <div class=${moleClass}>
