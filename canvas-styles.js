@@ -683,4 +683,61 @@ export const canvasStyles = css`
       opacity: 1;
     }
   }
+
+  .switch-mode {
+    position: relative;
+    border: none;
+    cursor: pointer;
+    background: black;
+    color: white;
+  }
+  .switch-mode:active {
+    box-shadow: none;
+    background: gray;
+  }
+  .change-mode {
+    width: 50px;
+    height: 20px;
+    margin: 0 auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-direction: row;
+    border: none;
+    background: rgb(23, 22, 22);
+    gap: 10px;
+    border-radius: 5px;
+    color: white;
+    font-size: 14px;
+
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .mode-2d:hover {
+    background: rgb(58, 58, 58);
+    border-top-left-radius: 5px;
+    border-bottom-left-radius: 5px;
+    color: white;
+  }
+  .mode-2d.clicked {
+    background: orange;
+    color: white;
+    border-top-left-radius: 5px;
+    border-bottom-left-radius: 5px;
+  }
+
+  .mode-3d:hover {
+    background: rgb(58, 58, 58);
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+    color: white;
+  }
+  .mode-3d.clicked {
+    background: orange;
+    color: white;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+  }
 `;

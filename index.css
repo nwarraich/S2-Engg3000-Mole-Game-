@@ -75,7 +75,3 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
-
-header {
-  display: none; /* unused placeholder from original markup */
-}

@@ -38,6 +38,7 @@ class Canvas extends LitElement {
     score: { type: Number, state: true },
     level_targets: { type: [Number], state: true },
     timeLeft: { type: Number, state: true },
+    mode2D: { type: Boolean, state: true },
     playing: { type: Boolean, state: true },
     nextLevel: { type: Boolean, state: true },
     gameOver: { type: Boolean, state: true },
@@ -56,6 +57,7 @@ class Canvas extends LitElement {
       100, 400, 1000, 2000, 4000, 6000, 10000, 14000, 20000,
     ];
     this.timeLeft = GAME_DURATION;
+    this.mode2D = true;
     this.playing = false;
     this.nextLevel = false;
     this.gameOver = false;
@@ -132,6 +134,17 @@ class Canvas extends LitElement {
 
     this._tickInterval = setInterval(() => this._tick(), 1000);
     this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
+  }
+
+  _switchMode() {
+    this.mode2D = !this.mode2D;
+    this.dispatchEvent(
+      new CustomEvent("toggle-change", {
+        detail: { checked: this.mode2D },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   menu() {
@@ -398,6 +411,15 @@ class Canvas extends LitElement {
                   <button class="start-btn" @click=${() => this.startGame()}>
                     <span>Start Whackin'</span>
                   </button>
+
+                  <div class="change-mode" @click=${() => this._switchMode()}>
+                    <span class="mode-2d ${this.mode2D ? "clicked" : ""}">
+                      2D
+                    </span>
+                    <span class="mode-3d ${!this.mode2D ? "clicked" : ""}">
+                      3D
+                    </span>
+                  </div>
                 `
               : ""}
             ${this.playing
