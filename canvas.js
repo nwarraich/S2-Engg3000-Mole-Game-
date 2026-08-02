@@ -9,8 +9,8 @@ var POINTS_PER_HIT = 10;
 var HOLE_INDICES = Array.from({ length: TOTAL_HOLES }, (_, i) => i);
 
 var MULTIPLIER_TIERS = [
-  { streak: 15, mult: 10 },
-  { streak: 8, mult: 8 },
+  { streak: 15, mult: 20 },
+  { streak: 8, mult: 15 },
   { streak: 4, mult: 6 },
   { streak: 3, mult: 3 },
   { streak: 2, mult: 2 },
