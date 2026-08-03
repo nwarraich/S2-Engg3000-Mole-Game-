@@ -236,6 +236,7 @@ class Canvas extends LitElement {
   }
 
   whack(holeIndex) {
+    if (this._reachedMax()) this._winGame();
     if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
       return;
 
