@@ -105,7 +105,7 @@ class Canvas extends LitElement {
   }
 
   _swingHammer() {
-    if (!this._hammerIcon) return;
+    if (!this._hammerIcon || !this.playing) return;
     this._hammerIcon.classList.remove("swing");
 
     void this._hammerIcon.offsetWidth;
@@ -187,10 +187,10 @@ class Canvas extends LitElement {
 
   _winGame() {
     this.playing = false;
-    this.gameOver = true;
-    this.won = true;
     this.activeHoles = new Set();
     this.hitEffects = {};
+    this.won = true;
+    this.gameOver = true;
     this.streak = 0;
     this._clearAllTimers();
   }
@@ -236,10 +236,10 @@ class Canvas extends LitElement {
   }
 
   whack(holeIndex) {
-    this._swingHammer();
-
     if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
       return;
+
+    this._swingHammer();
 
     const nextHoles = new Set(this.activeHoles);
     nextHoles.delete(holeIndex);
@@ -277,6 +277,10 @@ class Canvas extends LitElement {
     this._hitTimeouts.add(hitTimer);
   }
 
+  _reachedMax() {
+    return this.level > this.level_targets.length;
+  }
+
   _pulseCombo() {
     const badge = this.renderRoot.querySelector(".combo-badge");
     if (!badge) return;
@@ -287,24 +291,25 @@ class Canvas extends LitElement {
   }
 
   loadBar() {
-    if (!this.playing) return;
+    if (!this.playing) {
+      this._clearAllTimers();
+      this.nextLevel = false;
+    }
 
     if (this.nextLevel) {
       this.levelUp();
       this.nextLevel = false;
 
-      if (this.level > this.level_targets.length) {
-        this._winGame();
-      } else {
-        this.animateLoadBar();
-
-        clearInterval(this._tickInterval);
-        clearTimeout(this._spawnTimeout);
-        this.activeHoles = new Set();
-
-        this.countdownVal = 3;
-        this._tickInterval = setInterval(() => this._countdownTick(), 1000);
+      if (this.gameOver) {
+        return this.loadBar();
       }
+
+      clearInterval(this._tickInterval);
+      clearTimeout(this._spawnTimeout);
+      this.activeHoles = new Set();
+
+      this.countdownVal = 3;
+      this._tickInterval = setInterval(() => this._countdownTick(), 1000);
     }
 
     return html`<div class="shell-sidebar">
@@ -352,6 +357,10 @@ class Canvas extends LitElement {
 
   levelUp() {
     this.level = this.level + 1;
+    if (this._reachedMax()) {
+      this._winGame();
+      return;
+    }
     this.timeLeft += GAME_DURATION;
   }
 
@@ -368,9 +377,6 @@ class Canvas extends LitElement {
   }
 
   render() {
-    const targetScore = this.level_targets[this.level - 1];
-    const progressRatio = Math.min(1, this.score / this.target_score);
-
     return html`
       <div class="shell-container">
         <div class="game-shell">
