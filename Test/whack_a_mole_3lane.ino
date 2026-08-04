@@ -1,4 +1,6 @@
 #include <WiFi.h>
+#include <WiFiClient.h>
+#include <WiFiAP.h>
 
 // ---------- Pin setup ----------
 // Lane 1 (left column)
@@ -20,7 +22,7 @@ const float MAX_VALID_CM   = 320.0; // ignore junk readings beyond the grid
 
 // ---------- WiFi ----------
 const char* ssid     = "Group_6_AP";
-const char* password = "123";
+const char* password = "12345678";
 WiFiServer server(80);
 
 // ---------- State ----------
