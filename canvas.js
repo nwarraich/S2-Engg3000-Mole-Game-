@@ -86,9 +86,48 @@ class Canvas extends LitElement {
     });
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._initWebSocket();
+  }
+
+  _initWebSocket() {
+    // Connect to your local server running on port 8080
+    this._ws = new WebSocket("ws://localhost:8080");
+
+    this._ws.onopen = () => {
+      console.log("🎮 Connected to local Whack-A-Mole ESP32 Server!");
+    };
+
+    this._ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
+        if (data.col !== undefined && data.row !== undefined) {
+          const holeIndex = (data.row - 1) * 3 + data.col;
+
+          console.log(
+            `⚡ ESP32 Sensor Hit! Col: ${data.col}, Row: ${data.row} -> Hole Index: ${holeIndex}`,
+          );
+
+          // Directly trigger Lit whack function
+          this.whack(holeIndex);
+        }
+      } catch (err) {
+        console.error("Failed to parse WebSocket message:", err);
+      }
+    };
+
+    this._ws.onclose = () => {
+      console.warn("WebSocket disconnected. Retrying in 3 seconds...");
+      setTimeout(() => this._initWebSocket(), 3000);
+    };
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     this._clearAllTimers();
+    if (this._ws) this._ws.close();
   }
 
   _updateHammerPosition(e) {
