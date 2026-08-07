@@ -35,17 +35,17 @@ public:
         delayMicroseconds(10);
         digitalWrite(trig, LOW);
         
-        // 8,000 µs timeout prevents loop blocking (~1.3m max distance)
-        long duration = pulseIn(echo, HIGH, 8000); 
+        // 20,000 µs timeout prevents loop blocking (~3.4m max distance)
+        long duration = pulseIn(echo, HIGH, 20000); 
         if (duration == 0) return 999.0;
         return duration * 0.0343 / 2.0; // Distance in cm
     }
 
     // Map physical distance thresholds (cm) to grid Rows 1, 2, or 3
     int getRowFromDistance(float d) {
-        if (d >= 5.0 && d < 20.0)  return 1; // Row 1 (Closest)
-        if (d >= 20.0 && d < 40.0) return 2; // Row 2 (Middle)
-        if (d >= 40.0 && d < 60.0) return 3; // Row 3 (Farthest)
+        if (d >= 10.0 && d < 100.0)  return 1; // Row 1 (Closest)
+        if (d >= 100.0 && d < 200.0) return 2; // Row 2 (Middle)
+        if (d >= 200.0 && d < 300.0) return 3; // Row 3 (Farthest)
         return 0;                            // No player/hand detected
     }
 
@@ -55,6 +55,11 @@ public:
         for (int col = 0; col < NUM_SENSORS; col++) {
             float dist = measureDistance(trigPins[col], echoPins[col]);
             int currentRow = getRowFromDistance(dist);
+
+// DEBUG: See raw readings for every sensor on every interval check
+Serial.print("Col "); Serial.print(col); 
+Serial.print(" Dist: "); Serial.print(dist); 
+Serial.print(" cm -> Row: "); Serial.println(getRowFromDistance(dist));
 
             // Edge Trigger: Only send message on initial trigger state transition
             if (currentRow != lastRowState[col]) {
