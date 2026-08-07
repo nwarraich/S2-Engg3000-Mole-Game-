@@ -279,6 +279,20 @@ class Canvas extends LitElement {
     if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
       return;
 
+    const holes = this.renderRoot.querySelectorAll(".hole");
+    const targetHole = holes[holeIndex];
+
+    if (targetHole && this._hammerOuter) {
+      const rect = targetHole.getBoundingClientRect();
+
+      const targetX = rect.left + rect.width / 2;
+      const targetY = rect.top + rect.height / 2;
+
+      this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+
+      this._showHammer();
+    }
+
     this._swingHammer();
 
     const nextHoles = new Set(this.activeHoles);
