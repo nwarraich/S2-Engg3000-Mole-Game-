@@ -15,4 +15,5 @@ To <b>run the websocket server</b>, type into your terminal: `node server.js`. T
 
 1. Upload the master sketch (.ino) file to the master ESP32.
 2. Upload the aggregate sketch to the last two ESP32 modules.
-3. Run the game.
+3. Connect to `MyGroup` internet after uploading sketch, enter password: 12345678
+4. Run the game.
