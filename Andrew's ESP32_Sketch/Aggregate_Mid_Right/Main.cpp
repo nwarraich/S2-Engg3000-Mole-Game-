@@ -1,7 +1,7 @@
 #include "Main.h"
 
 Main::Main()
-  : client("Internet Connection Name", "Internet Password")
+  : client("MyGroup", "12345678")
 {}
 
 void Main::setup() {

@@ -12,8 +12,10 @@ private:
     WebSocketsClient webSocket;
 
     // YOUR COMPUTER'S LOCAL IP ADDRESS
-    const char* serverIP = "192.168.1.8"; 
+    const char* serverIP = "192.168.4.1"; 
     const uint16_t serverPort = 8080;
+
+    // 159.13.45.162
 
 public:
     ClientWrapper(const char* ssid, const char* password) 
