@@ -93,7 +93,7 @@ class Canvas extends LitElement {
 
   _initWebSocket() {
     // Connect to your local server running on port 8080
-    this._ws = new WebSocket("ws://localhost:8080");
+    this._ws = new WebSocket("ws://192.168.4.1:8080");
 
     this._ws.onopen = () => {
       console.log("🎮 Connected to local Whack-A-Mole ESP32 Server!");

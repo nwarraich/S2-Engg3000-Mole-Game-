@@ -54,9 +54,7 @@ class Canvas extends LitElement {
     super();
     this.level = 1;
     this.score = 0;
-    this.level_targets = [
-      10, 15, 20, 25, 30, 35, 40, 45, 50, 55
-    ];
+    this.level_targets = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
     this.molesWhacked = 0;
     this.timeLeft = GAME_DURATION;
     this.mode2D = true;
@@ -95,7 +93,7 @@ class Canvas extends LitElement {
 
   _initWebSocket() {
     // Connect to your local server running on port 8080
-    this._ws = new WebSocket("ws://localhost:8080");
+    this._ws = new WebSocket("ws://192.168.4.1:8080");
 
     this._ws.onopen = () => {
       console.log("🎮 Connected to local Whack-A-Mole ESP32 Server!");
@@ -447,9 +445,10 @@ class Canvas extends LitElement {
               <div class="stat-value score">${formatScore(this.score)}</div>
 
               <div class="mole-progress">
-                Moles: ${this.molesWhacked} / ${this.level_targets[this.level - 1]}
+                Moles: ${this.molesWhacked} /
+                ${this.level_targets[this.level - 1]}
               </div>
-              
+
               ${this.streak >= 2
                 ? html`<div class="combo-badge">
                     ×${getMultiplier(this.streak)} COMBO
@@ -458,7 +457,13 @@ class Canvas extends LitElement {
             </div>
             <div class="stat-block right">
               <span class="stat-label">Time Left</span>
-              <div class="stat-value time ${this.timeLeft <= 5 ? "danger" : this.timeLeft <= 10 ? "warning" : ""}">
+              <div
+                class="stat-value time ${this.timeLeft <= 5
+                  ? "danger"
+                  : this.timeLeft <= 10
+                    ? "warning"
+                    : ""}"
+              >
                 ${formatTime(this.timeLeft)}
               </div>
             </div>
