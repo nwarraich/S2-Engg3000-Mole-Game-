@@ -388,10 +388,10 @@ class Canvas extends LitElement {
   }
 
   getSpawnDelay(level) {
-    const MIN_BASE = 400;
-    const MAX_BASE = 250;
-    const MIN_RANGE = 600;
-    const MAX_RANGE = 350;
+    const MIN_BASE = 350;
+    const MAX_BASE = 150;
+    const MIN_RANGE = 450;
+    const MAX_RANGE = 200;
     const MAX_LEVEL = 10;
     const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
     const base = MIN_BASE + (MAX_BASE - MIN_BASE) * t;
@@ -421,7 +421,7 @@ class Canvas extends LitElement {
       this._winGame();
       return;
     }
-    this.timeLeft += GAME_DURATION;
+    this.timeLeft = GAME_DURATION;
   }
 
   getHideDelay(level) {
