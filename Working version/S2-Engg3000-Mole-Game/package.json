@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "lit": "^3.3.3",
+    "vite": "^8.2.0",
+    "ws": "^8.21.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "name": "s2-engg3000-mole-game-",
+  "version": "1.0.0",
+  "description": "1. `npm install` to install the new Vite and Lit dependencies. 2. `npm run dev` to run.",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nwarraich/S2-Engg3000-Mole-Game-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/nwarraich/S2-Engg3000-Mole-Game-/issues"
+  },
+  "homepage": "https://github.com/nwarraich/S2-Engg3000-Mole-Game-#readme"
+}

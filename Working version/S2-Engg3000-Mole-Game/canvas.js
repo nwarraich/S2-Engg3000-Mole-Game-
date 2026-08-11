@@ -1,0 +1,622 @@
+import { LitElement, html, css } from "lit";
+import { canvasStyles } from "./canvas-styles.js";
+import "./scoreboard.js";
+import { hammerCursorTemplate } from "./hammer-cursor.js";
+
+var GAME_DURATION = 30;
+var TOTAL_HOLES = 9;
+var POINTS_PER_HIT = 10;
+var HOLE_INDICES = Array.from({ length: TOTAL_HOLES }, (_, i) => i);
+
+var MULTIPLIER_TIERS = [
+  { streak: 15, mult: 20 },
+  { streak: 8, mult: 15 },
+  { streak: 4, mult: 6 },
+  { streak: 3, mult: 3 },
+  { streak: 2, mult: 2 },
+  { streak: 0, mult: 1 },
+];
+
+function getMultiplier(streak) {
+  return MULTIPLIER_TIERS.find((t) => streak >= t.streak).mult;
+}
+
+function formatTime(seconds) {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function formatScore(score) {
+  return score.toLocaleString();
+}
+
+class Canvas extends LitElement {
+  static properties = {
+    level: { type: Number, state: true },
+    score: { type: Number, state: true },
+    level_targets: { type: [Number], state: true },
+    timeLeft: { type: Number, state: true },
+    mode2D: { type: Boolean, state: true },
+    playing: { type: Boolean, state: true },
+    nextLevel: { type: Boolean, state: true },
+    gameOver: { type: Boolean, state: true },
+    activeHoles: { type: Object, state: true },
+    hitEffects: { type: Object, state: true },
+    countdownVal: { type: Number, state: true },
+    streak: { type: Number, state: true },
+    won: { type: Boolean, state: true },
+  };
+
+  constructor() {
+    super();
+    this.level = 1;
+    this.score = 0;
+    this.level_targets = [
+      100, 400, 1000, 2000, 4000, 6000, 10000, 14000, 20000,
+    ];
+    this.timeLeft = GAME_DURATION;
+    this.mode2D = true;
+    this.playing = false;
+    this.nextLevel = false;
+    this.gameOver = false;
+    this.activeHoles = new Set();
+    this.hitEffects = {};
+    this._hitPoints = {};
+    this.countdownVal = -1;
+
+    this._tickInterval = null;
+    this._spawnTimeout = null;
+    this._hideTimeouts = new Set();
+    this._hitTimeouts = new Set();
+
+    this._hammerOuter = null;
+    this._hammerIcon = null;
+    this._onPointerMove = (e) => this._updateHammerPosition(e);
+  }
+
+  static styles = canvasStyles;
+
+  firstUpdated() {
+    this._hammerOuter = this.renderRoot.getElementById("hammer");
+    this._hammerIcon = this.renderRoot.getElementById("hammer-icon");
+    this._hammerIcon?.addEventListener("animationend", () => {
+      this._hammerIcon.classList.remove("swing");
+    });
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._initWebSocket();
+  }
+
+  _initWebSocket() {
+    // Connect directly to the ESP32 Hub's self-hosted WiFi + WebSocket
+    // server. 192.168.4.1 is always the Hub's fixed SoftAP address -
+    // connect your laptop's WiFi to "Group_6_AP" first, no Node server
+    // and no IP typing needed.
+    this._ws = new WebSocket("ws://192.168.4.1:81");
+
+    this._ws.onopen = () => {
+      console.log("🎮 Connected to ESP32 Hub!");
+    };
+
+    this._ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
+        if (data.col !== undefined && data.row !== undefined) {
+          const holeIndex = (data.row - 1) * 3 + data.col;
+
+          console.log(
+            `⚡ ESP32 Position! Col: ${data.col}, Row: ${data.row} -> Hole Index: ${holeIndex}`,
+          );
+
+          // Move the hammer to the sensed position first...
+          this._moveHammerToHole(holeIndex);
+
+          // ...and only register a hit if a mole happens to be up there,
+          // matching "move your cursor over the mole to score".
+          if (this.activeHoles.has(holeIndex)) {
+            this.whack(holeIndex);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to parse WebSocket message:", err);
+      }
+    };
+
+    this._ws.onclose = () => {
+      console.warn("WebSocket disconnected. Retrying in 3 seconds...");
+      setTimeout(() => this._initWebSocket(), 3000);
+    };
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._clearAllTimers();
+    if (this._ws) this._ws.close();
+  }
+
+  _updateHammerPosition(e) {
+    if (!this._hammerOuter) return;
+    this._hammerOuter.style.transform = `translate3d(${e.clientX + 20}px, ${e.clientY + 40}px, 0)`;
+  }
+
+  _moveHammerToHole(holeIndex) {
+    if (!this._hammerOuter) return;
+    const holeEl = this.renderRoot.querySelectorAll(".hole")[holeIndex];
+    if (!holeEl) return;
+
+    const rect = holeEl.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+
+    this._hammerOuter.style.transform = `translate3d(${x + 20}px, ${y + 40}px, 0)`;
+    this._showHammer();
+  }
+
+  _showHammer() {
+    this._hammerIcon?.classList.add("visible");
+  }
+
+  _hideHammer() {
+    this._hammerIcon?.classList.remove("visible");
+  }
+
+  _swingHammer() {
+    if (!this._hammerIcon || !this.playing) return;
+    this._hammerIcon.classList.remove("swing");
+
+    void this._hammerIcon.offsetWidth;
+    this._hammerIcon.classList.add("swing");
+  }
+
+  _clearAllTimers() {
+    clearInterval(this._tickInterval);
+    clearTimeout(this._spawnTimeout);
+    this._hideTimeouts.forEach((t) => clearTimeout(t));
+    this._hitTimeouts.forEach((t) => clearTimeout(t));
+    this._hideTimeouts.clear();
+    this._hitTimeouts.clear();
+  }
+
+  startGame() {
+    this._clearAllTimers();
+    this.score = 0;
+    this.level = 1;
+    this.streak = 0;
+    this.timeLeft = GAME_DURATION;
+    this.activeHoles = new Set();
+    this.hitEffects = {};
+    this.gameOver = false;
+    this.playing = true;
+
+    this._tickInterval = setInterval(() => this._tick(), 1000);
+    this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
+  }
+
+  _switchMode() {
+    this.mode2D = !this.mode2D;
+    this.dispatchEvent(
+      new CustomEvent("toggle-change", {
+        detail: { checked: this.mode2D },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  menu() {
+    this._clearAllTimers();
+    this.score = 0;
+    this.gameOver = false;
+    this.playing = false;
+  }
+
+  _countdownTick() {
+    if (this.countdownVal > 0) {
+      this.countdownVal -= 1;
+    } else {
+      clearInterval(this._tickInterval);
+      this.countdownVal = -1;
+
+      this._tickInterval = setInterval(() => this._tick(), 1000);
+      this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
+    }
+  }
+
+  _tick() {
+    const next = this.timeLeft - 1;
+    if (next <= 0) {
+      this.timeLeft = 0;
+      this._endGame();
+    } else {
+      this.timeLeft = next;
+    }
+  }
+
+  _endGame() {
+    this.playing = false;
+    this.activeHoles = new Set();
+    this.hitEffects = {};
+    this.gameOver = true;
+    this.streak = 0;
+    this._clearAllTimers();
+  }
+
+  _winGame() {
+    this.playing = false;
+    this.activeHoles = new Set();
+    this.hitEffects = {};
+    this.won = true;
+    this.gameOver = true;
+    this.streak = 0;
+    this._clearAllTimers();
+  }
+
+  _spawnMole() {
+    if (!this.playing || this.nextLevel) return;
+
+    if (this.activeHoles.size < TOTAL_HOLES) {
+      const inactive = HOLE_INDICES.filter((i) => !this.activeHoles.has(i));
+      if (inactive.length > 0) {
+        const hole = inactive[Math.floor(Math.random() * inactive.length)];
+        const next = new Set(this.activeHoles);
+        next.add(hole);
+        this.activeHoles = next;
+      }
+    }
+
+    const hideDelay = this.getHideDelay(this.level);
+    const hideTimer = setTimeout(() => {
+      this._hideTimeouts.delete(hideTimer);
+      if (!this.playing || this.nextLevel) return;
+
+      const next = new Set();
+      const escapeChance = this.getEscapeChance(this.level);
+      this.activeHoles.forEach((h) => {
+        if (Math.random() >= escapeChance) {
+          next.add(h);
+        } else {
+          this._escapingHoles = this._escapingHoles || new Set();
+          this._escapingHoles.add(h);
+          this.streak = 0; // combo broken
+
+          setTimeout(() => this._escapingHoles?.delete(h), 400);
+        }
+      });
+      this.activeHoles = next;
+    }, hideDelay);
+    this._hideTimeouts.add(hideTimer);
+
+    // Schedule the next spawn tick
+    const nextSpawnDelay = this.getSpawnDelay(this.level);
+    this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
+  }
+
+  whack(holeIndex) {
+    if (this._reachedMax()) this._winGame();
+    if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
+      return;
+
+    const holes = this.renderRoot.querySelectorAll(".hole");
+    const targetHole = holes[holeIndex];
+
+    if (targetHole && this._hammerOuter) {
+      const rect = targetHole.getBoundingClientRect();
+
+      const targetX = rect.left + rect.width / 2;
+      const targetY = rect.top + rect.height / 2;
+
+      this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+
+      this._showHammer();
+    }
+
+    this._swingHammer();
+
+    const nextHoles = new Set(this.activeHoles);
+    nextHoles.delete(holeIndex);
+    this.activeHoles = nextHoles;
+
+    this.streak += 1;
+    const multiplier = getMultiplier(this.streak);
+    const points = POINTS_PER_HIT * multiplier;
+
+    this.score = this.score + points;
+
+    this._hitPoints[holeIndex] = points;
+
+    this.updateComplete.then(() => this._pulseCombo());
+
+    this.hitEffects = {
+      ...this.hitEffects,
+      [holeIndex]: Date.now(),
+      points: points,
+    };
+    if (
+      this.level <= this.level_targets.length &&
+      this.score >= this.level_targets[this.level - 1]
+    ) {
+      this.nextLevel = true;
+    }
+
+    const hitTimer = setTimeout(() => {
+      this._hitTimeouts.delete(hitTimer);
+      const rest = { ...this.hitEffects };
+      delete rest[holeIndex];
+      this.hitEffects = rest;
+      delete this._hitPoints[holeIndex];
+    }, 800);
+    this._hitTimeouts.add(hitTimer);
+  }
+
+  _reachedMax() {
+    return this.level > this.level_targets.length;
+  }
+
+  _pulseCombo() {
+    const badge = this.renderRoot.querySelector(".combo-badge");
+    if (!badge) return;
+    badge.classList.remove("combo-pop");
+    // force layout reflow to restart animations quickly
+    badge.offsetWidth;
+    badge.classList.add("combo-pop");
+  }
+
+  loadBar() {
+    if (!this.playing) {
+      this._clearAllTimers();
+      this.nextLevel = false;
+    }
+
+    if (this.nextLevel) {
+      this.levelUp();
+      this.nextLevel = false;
+
+      if (this.gameOver) {
+        return this.loadBar();
+      }
+
+      clearInterval(this._tickInterval);
+      clearTimeout(this._spawnTimeout);
+      this.activeHoles = new Set();
+
+      this.countdownVal = 3;
+      this._tickInterval = setInterval(() => this._countdownTick(), 1000);
+    }
+
+    return html`<div class="shell-sidebar">
+      ${this.level}
+      <score-board
+        .score=${this.score}
+        .target=${this.level_targets[this.level - 1]}
+      ></score-board>
+    </div>`;
+  }
+
+  getEscapeChance(level) {
+    const MIN_CHANCE = 0.15;
+    const MAX_CHANCE = 0.32;
+    const MAX_LEVEL = 10;
+    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
+    return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * t;
+  }
+
+  getSpawnDelay(level) {
+    const MIN_BASE = 400;
+    const MAX_BASE = 250;
+    const MIN_RANGE = 600;
+    const MAX_RANGE = 350;
+    const MAX_LEVEL = 10;
+    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
+    const base = MIN_BASE + (MAX_BASE - MIN_BASE) * t;
+    const range = MIN_RANGE + (MAX_RANGE - MIN_RANGE) * t;
+    return Math.random() * range + base;
+  }
+
+  animateLoadBar() {
+    const sidebar = this.renderRoot.querySelector(".shell-sidebar");
+    if (sidebar) {
+      sidebar.classList.remove("level-up-flash");
+
+      void sidebar.offsetWidth;
+      sidebar.classList.add("level-up-flash");
+
+      setTimeout(() => {
+        sidebar.classList.remove("level-up-flash");
+      }, 1200);
+    }
+  }
+
+  levelUp() {
+    this.level = this.level + 1;
+    if (this._reachedMax()) {
+      this._winGame();
+      return;
+    }
+    this.timeLeft += GAME_DURATION;
+  }
+
+  getHideDelay(level) {
+    const MIN_BASE = 700;
+    const MAX_BASE = 550;
+    const MIN_RANGE = 800;
+    const MAX_RANGE = 650;
+    const MAX_LEVEL = 10;
+    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
+    const base = MIN_BASE + (MAX_BASE - MIN_BASE) * t;
+    const range = MIN_RANGE + (MAX_RANGE - MIN_RANGE) * t;
+    return Math.random() * range + base;
+  }
+
+  render() {
+    return html`
+      <div class="shell-container">
+        <div class="game-shell">
+          <header class="stats">
+            <div class="stat-block left">
+              <span class="stat-label">Current Score</span>
+              <div class="stat-value score">${formatScore(this.score)}</div>
+              ${this.streak >= 2
+                ? html`<div class="combo-badge">
+                    ×${getMultiplier(this.streak)} COMBO
+                  </div>`
+                : ""}
+            </div>
+            <div class="stat-block right">
+              <span class="stat-label">Time Left</span>
+              <div class="stat-value time">${formatTime(this.timeLeft)}</div>
+            </div>
+          </header>
+
+          <main
+            class="board-wrap"
+            @pointermove=${this._onPointerMove}
+            @pointerenter=${() => this._showHammer()}
+            @pointerleave=${() => this._hideHammer()}
+          >
+            <div class="board">
+              ${HOLE_INDICES.map((i) => this._renderHole(i))}
+            </div>
+            <div class="blob blob-a"></div>
+            <div class="blob blob-b"></div>
+          </main>
+
+          ${hammerCursorTemplate()}
+
+          <footer class="controls">
+            ${!this.playing && !this.gameOver
+              ? html`
+                  <button class="start-btn" @click=${() => this.startGame()}>
+                    <span>Start Whackin'</span>
+                  </button>
+
+                  <div class="change-mode" @click=${() => this._switchMode()}>
+                    <span class="mode-2d ${this.mode2D ? "clicked" : ""}">
+                      2D
+                    </span>
+                    <span class="mode-3d ${!this.mode2D ? "clicked" : ""}">
+                      3D
+                    </span>
+                  </div>
+                `
+              : ""}
+            ${this.playing
+              ? html`
+                  <div class="hint">
+                    <div class="dot pulse"></div>
+                    <p>Tap the moles before they hide!</p>
+                    <div class="dot pulse"></div>
+                  </div>
+                `
+              : ""}
+            ${!this.playing && !this.gameOver
+              ? html`
+                  <div class="hint">
+                    <div class="dot faded"></div>
+                    <p>The friendliest moles in the neighborhood.</p>
+                    <div class="dot faded"></div>
+                  </div>
+                `
+              : ""}
+          </footer>
+
+          ${this.gameOver
+            ? html`
+                <div class="overlay">
+                  <div class="overlay-card">
+                    <h2>${this.won ? "You Win!" : "Great Harvest!"}</h2>
+                    <p class="subtitle">
+                      ${this.won
+                        ? "You cleared all 10 levels! Final tally:"
+                        : html`You bashed
+                          ${Math.floor(this.score / POINTS_PER_HIT)} moles back
+                          into their cozy tunnels.`}
+                    </p>
+                    <div class="final-score">${formatScore(this.score)}</div>
+                    <button class="play-again" @click=${() => this.startGame()}>
+                      Play Again
+                    </button>
+                    <div class="dot faded"></div>
+                    <button class="play-again" @click=${() => this.menu()}>
+                      Menu
+                    </button>
+                  </div>
+                </div>
+              `
+            : ""}
+          ${this.countdownVal >= 0
+            ? html`
+                <div class="overlay countdown-overlay">
+                  <div
+                    class="countdown-number ${this.countdownVal === 0
+                      ? "go"
+                      : ""}"
+                  >
+                    ${this.countdownVal === 0 ? "GO!" : this.countdownVal}
+                  </div>
+                </div>
+              `
+            : ""}
+
+          <div class="bg-blobs">
+            <div class="bg-blob-1"></div>
+            <div class="bg-blob-2"></div>
+          </div>
+
+          ${this.loadBar()}
+        </div>
+      </div>
+    `;
+  }
+
+  _renderHole(i) {
+    const isActive = this.activeHoles.has(i);
+    const hitData = this.hitEffects[i];
+    const isHit = Boolean(this.hitEffects[i]);
+    const isEscaping = this._escapingHoles?.has(i);
+    const moleClass = `mole${isActive ? " up" : ""}${isHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
+
+    return html`
+      <button
+        class="hole"
+        ?disabled=${!isActive}
+        aria-label=${isActive ? "Whack the mole" : "Empty hole"}
+        @click=${() => this.whack(i)}
+        @mouseenter=${() => {
+          if (this.mode2D) {
+            return;
+          }
+          this.whack(i);
+        }}
+      >
+        <div class="hole-inner">
+          <div class=${moleClass}>
+            <div class="eyes"><span></span><span></span></div>
+            <div class="nose"></div>
+          </div>
+          ${isHit
+            ? html`
+                <div class="dust">
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                </div>
+                <div class="score-float">
+                  +${this._hitPoints[i] || POINTS_PER_HIT}
+                </div>
+              `
+            : ""}
+        </div>
+      </button>
+    `;
+  }
+}
+
+customElements.define("canvas-frame", Canvas);
