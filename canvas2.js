@@ -169,6 +169,7 @@ class Canvas extends LitElement {
     this.molesWhacked = 0;
     this.streak = 0;
     this.timeLeft = GAME_DURATION;
+    this.won = false;
     this.activeHoles = new Set();
     this.hitEffects = {};
     this.gameOver = false;
@@ -231,7 +232,7 @@ class Canvas extends LitElement {
     this.playing = false;
     this.activeHoles = new Set();
     this.hitEffects = {};
-    this.won = true;
+    this.won = false;
     this.gameOver = true;
     this.streak = 0;
     this._clearAllTimers();
@@ -457,7 +458,9 @@ class Canvas extends LitElement {
             </div>
             <div class="stat-block right">
               <span class="stat-label">Time Left</span>
-              <div class="stat-value time">${formatTime(this.timeLeft)}</div>
+              <div class="stat-value time ${this.timeLeft <= 5 ? "danger" : this.timeLeft <= 10 ? "warning" : ""}">
+                ${formatTime(this.timeLeft)}
+              </div>
             </div>
           </header>
 
