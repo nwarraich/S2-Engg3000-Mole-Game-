@@ -37,6 +37,7 @@ class Canvas extends LitElement {
     level: { type: Number, state: true },
     score: { type: Number, state: true },
     level_targets: { type: [Number], state: true },
+    molesWhacked: { type: Number, state: true },
     timeLeft: { type: Number, state: true },
     mode2D: { type: Boolean, state: true },
     playing: { type: Boolean, state: true },
@@ -54,8 +55,9 @@ class Canvas extends LitElement {
     this.level = 1;
     this.score = 0;
     this.level_targets = [
-      100, 400, 1000, 2000, 4000, 6000, 10000, 14000, 20000,
+      10, 15, 20, 25, 30, 35, 40, 45, 50, 55
     ];
+    this.molesWhacked = 0;
     this.timeLeft = GAME_DURATION;
     this.mode2D = true;
     this.playing = false;
@@ -164,6 +166,7 @@ class Canvas extends LitElement {
     this._clearAllTimers();
     this.score = 0;
     this.level = 1;
+    this.molesWhacked = 0;
     this.streak = 0;
     this.timeLeft = GAME_DURATION;
     this.activeHoles = new Set();
@@ -299,6 +302,7 @@ class Canvas extends LitElement {
     nextHoles.delete(holeIndex);
     this.activeHoles = nextHoles;
 
+    this.molesWhacked += 1;
     this.streak += 1;
     const multiplier = getMultiplier(this.streak);
     const points = POINTS_PER_HIT * multiplier;
@@ -316,7 +320,7 @@ class Canvas extends LitElement {
     };
     if (
       this.level <= this.level_targets.length &&
-      this.score >= this.level_targets[this.level - 1]
+      this.molesWhacked >= this.level_targets[this.level - 1]
     ) {
       this.nextLevel = true;
     }
@@ -411,6 +415,8 @@ class Canvas extends LitElement {
 
   levelUp() {
     this.level = this.level + 1;
+    this.molesWhacked = 0;
+
     if (this._reachedMax()) {
       this._winGame();
       return;
@@ -438,6 +444,11 @@ class Canvas extends LitElement {
             <div class="stat-block left">
               <span class="stat-label">Current Score</span>
               <div class="stat-value score">${formatScore(this.score)}</div>
+
+              <div class="mole-progress">
+                Moles: ${this.molesWhacked} / ${this.level_targets[this.level - 1]}
+              </div>
+              
               ${this.streak >= 2
                 ? html`<div class="combo-badge">
                     ×${getMultiplier(this.streak)} COMBO
