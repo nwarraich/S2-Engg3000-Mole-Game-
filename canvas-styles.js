@@ -57,6 +57,7 @@ export const canvasStyles = css`
     display: flex;
     flex-direction: column;
     gap: 4px;
+    height: 50px;
   }
   .stat-block.right {
     text-align: right;
@@ -99,6 +100,8 @@ export const canvasStyles = css`
     padding: 24px;
     box-sizing: border-box;
     cursor: none;
+
+    background: rgb(16, 160, 16);
   }
 
   .board {
@@ -118,14 +121,15 @@ export const canvasStyles = css`
     align-items: flex-end;
     justify-content: center;
     overflow: hidden;
-    border-radius: 50%;
     border: none;
     padding: 0;
     cursor: none;
-    background: color-mix(in srgb, var(--dirt) 100%, transparent);
+    background-image: url("/media/hole.png");
+    background-size: contain;
+    transform: scale(1.25);
+    background-repeat: no-repeat;
+    background-color: transparent;
     opacity: 0.8;
-    box-shadow: inset 0 0 0 8px
-      color-mix(in srgb, var(--foreground) 50%, transparent);
     transition: transform 0.15s ease;
   }
   .hole:active:not(:disabled) {
@@ -139,10 +143,12 @@ export const canvasStyles = css`
     width: 100%;
     align-items: flex-end;
     justify-content: center;
+    overflow: visible; /* Allows mole to pop above the hole boundary */
+    isolation: isolate;
   }
 
   .mole {
-    display: flex;
+    display: none !important;
     width: 80%;
     aspect-ratio: 1 / 1;
     flex-direction: column;
@@ -151,9 +157,23 @@ export const canvasStyles = css`
     background: var(--mole);
     padding-top: 16px;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
-    transform: translateY(100%);
+
+    transform-origin: bottom center;
+
+    /* Start position sitting just below the rim */
+    transform: translateY(0%) scale(0.65);
+    opacity: 0;
+
     box-sizing: border-box;
+    overflow: hidden;
+    z-index: 1;
   }
+  .mole.up,
+  .mole.hit,
+  .mole.escaping {
+    display: flex !important;
+  }
+
   .mole.up {
     animation: mole-pop 0.4s var(--ease-elastic) both;
   }
@@ -482,27 +502,36 @@ export const canvasStyles = css`
 
   @keyframes mole-pop {
     0% {
-      transform: translateY(100%) scale(0.8);
-      opacity: 0;
+      transform: translateY(0%) scale(0.6);
+      opacity: 0; /* Completely invisible at start */
+    }
+    40% {
+      opacity: 0; /* Hold invisible through 40% of the movement delay */
+    }
+    41% {
+      opacity: 1; /* Instantly flash visible as he emerges up and out */
     }
     100% {
-      transform: translateY(0) scale(1);
+      transform: translateY(-52%) scale(0.7);
       opacity: 1;
     }
   }
 
   @keyframes mole-hide {
     0% {
-      transform: translateY(0) scale(1, 1);
+      transform: translateY(-52%) scale(0.7);
+      opacity: 1;
     }
     25% {
-      transform: translateY(0) scale(1.2, 0.75);
+      transform: translateY(-46%) scale(0.78, 0.55);
+      opacity: 1;
     }
-    60% {
-      transform: translateY(45%) scale(0.9, 1.05);
+    70% {
+      opacity: 1;
     }
     100% {
-      transform: translateY(100%) scale(1, 1);
+      transform: translateY(0%) scale(0.65);
+      opacity: 0; /* Fade out as he tucks back in */
     }
   }
 

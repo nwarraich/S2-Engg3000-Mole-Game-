@@ -372,7 +372,7 @@ class Canvas extends LitElement {
     return html`<div class="shell-sidebar">
       ${this.level}
       <score-board
-        .score=${this.score}
+        .score=${this.molesWhacked}
         .target=${this.level_targets[this.level - 1]}
       ></score-board>
     </div>`;
