@@ -48,4 +48,4 @@ The system operates fully offline using a Master-Aggregate topology over local W
 2. **Connect** your computer's Wi-Fi to the ESP32 Access Point:
    - **SSID:** `MyGroup`
    - **Password:** `12345678`
-3. **Open** the Vite local development server URL (e.g., `http://localhost:5173`) in your browser to start playing.
+3. Launch the game using `start.bat` (Windows) or `start.command` (macOS), or navigate to http://localhost:5173 in your browser.
