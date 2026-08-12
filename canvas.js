@@ -283,14 +283,16 @@ class Canvas extends LitElement {
     const targetHole = holes[holeIndex];
 
     if (targetHole && this._hammerOuter) {
+      // Get rect safely even if hole button is currently rendering transition
       const rect = targetHole.getBoundingClientRect();
 
-      const targetX = rect.left + rect.width / 2;
-      const targetY = rect.top + rect.height / 2;
+      if (rect.width > 0 && rect.height > 0) {
+        const targetX = rect.left + rect.width / 2;
+        const targetY = rect.top + rect.height / 2;
 
-      this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
-
-      this._showHammer();
+        this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+        this._showHammer();
+      }
     }
 
     this._swingHammer();
@@ -367,7 +369,7 @@ class Canvas extends LitElement {
     }
 
     return html`<div class="shell-sidebar">
-      ${this.level}
+      <div class="level-placeholder">${this.level}</div>
       <score-board
         .score=${this.score}
         .target=${this.level_targets[this.level - 1]}
@@ -434,6 +436,7 @@ class Canvas extends LitElement {
     return html`
       <div class="shell-container">
         <div class="game-shell">
+          ${this.loadBar()}
           <header class="stats">
             <div class="stat-block left">
               <span class="stat-label">Current Score</span>
@@ -461,6 +464,14 @@ class Canvas extends LitElement {
             </div>
             <div class="blob blob-a"></div>
             <div class="blob blob-b"></div>
+
+            <div class="decor decor-tree-1"></div>
+            <div class="decor decor-tree-2"></div>
+            <div class="decor decor-tree-3"></div>
+            <div class="decor decor-bush-1"></div>
+            <div class="decor decor-bush-2"></div>
+            <div class="decor decor-bush-3"></div>
+            <div class="decor decor-bush-4"></div>
           </main>
 
           ${hammerCursorTemplate()}
@@ -544,8 +555,6 @@ class Canvas extends LitElement {
             <div class="bg-blob-1"></div>
             <div class="bg-blob-2"></div>
           </div>
-
-          ${this.loadBar()}
         </div>
       </div>
     `;

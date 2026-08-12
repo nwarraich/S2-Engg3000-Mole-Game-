@@ -14,6 +14,6 @@ void Main::loop() {
     
     TriggerEvent event;
     if (detector.update(event)) {
-        client.sendWhackTrigger(event.column, event.row);
+        client.sendWhackTrigger(MY_COLUMN, event.row);
     }
 }

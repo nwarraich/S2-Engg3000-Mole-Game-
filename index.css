@@ -22,7 +22,10 @@
   --radius: 1rem;
 
   /* Garden patch palette */
-  --background: hsl(85 30% 95%);
+  /* --background: hsl(85 30% 95%); */
+  /* background: var(--dirt); */
+  /* background-size: 100px; */
+
   --foreground: hsl(140 20% 15%);
   --card: hsl(85 30% 97%);
   --primary: hsl(35 90% 55%);
@@ -39,6 +42,14 @@
   --shadow-button: 0 8px 0 0 hsl(35 90% 40%);
 
   --ease-elastic: cubic-bezier(0.68, -0.6, 0.32, 1.6);
+}
+.bg_main {
+  position: absolute;
+  width: 100%;
+  height: 100vh;
+  margin: 0 auto;
+  background-size: 100%;
+  filter: blur(20px);
 }
 
 /* Optional dark theme — toggle by adding class="dark" to <html> */

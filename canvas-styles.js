@@ -6,6 +6,22 @@ export const canvasStyles = css`
     font-family: var(--font-sans);
   }
 
+  .level-placeholder {
+    background: url("./media/star_icon.png");
+    background-repeat: no-repeat;
+    background-size: 50px;
+    background-position: 55% center;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: black;
+    font-size: 20px;
+    font-weight: bold;
+  }
+
   .shell-container {
     position: relative;
     display: flex;
@@ -18,9 +34,12 @@ export const canvasStyles = css`
   }
   .shell-sidebar {
     position: absolute;
-    left: 160px;
-    top: 54%;
-    transform: translateY(-50%);
+    top: 50%;
+    left: 50%;
+    transform: translate(calc(-224px - 24px - 100%), -50%);
+    width: 100px;
+    display: flex;
+    align-items: center;
     z-index: 100;
     flex-direction: column;
     text-align: center;
@@ -28,14 +47,13 @@ export const canvasStyles = css`
 
   .game-shell {
     position: relative;
-    width: 100%;
     max-width: 1000px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
     background: var(--background);
+
     color: var(--foreground);
     padding: 24px;
     box-sizing: border-box;
@@ -85,6 +103,13 @@ export const canvasStyles = css`
     color: var(--primary);
   }
 
+  .progress-level {
+    background: url("./media/star_icon.png");
+    background-repeat: no-repeat;
+    width: 100px;
+    height: 100px;
+  }
+
   /* ---------- Board ---------- */
 
   .board-wrap {
@@ -101,7 +126,10 @@ export const canvasStyles = css`
     box-sizing: border-box;
     cursor: none;
 
-    background: rgb(16, 160, 16);
+    // background: rgb(16, 160, 16);
+    background: url("media/grass.png");
+
+    overflow: hidden;
   }
 
   .board {
@@ -149,7 +177,7 @@ export const canvasStyles = css`
 
   .mole {
     display: none !important;
-    width: 80%;
+    width: 40%;
     aspect-ratio: 1 / 1;
     flex-direction: column;
     align-items: center;
@@ -158,7 +186,7 @@ export const canvasStyles = css`
     padding-top: 16px;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
 
-    transform-origin: bottom center;
+    transform-origin: top center;
 
     /* Start position sitting just below the rim */
     transform: translateY(0%) scale(0.65);
@@ -371,6 +399,8 @@ export const canvasStyles = css`
     color: var(--muted-foreground);
     z-index: 9999;
     padding: 2px;
+
+    color: white;
   }
   .hint p {
     margin: 0;
@@ -512,7 +542,7 @@ export const canvasStyles = css`
       opacity: 1; /* Instantly flash visible as he emerges up and out */
     }
     100% {
-      transform: translateY(-52%) scale(0.7);
+      transform: translateY(-82%) scale(0.7);
       opacity: 1;
     }
   }
@@ -540,7 +570,7 @@ export const canvasStyles = css`
       transform: rotate(-18deg);
     }
     55% {
-      transform: rotate(42deg);
+      transform: rotate(-90deg);
     }
     100% {
       transform: rotate(-18deg);
@@ -685,6 +715,27 @@ export const canvasStyles = css`
     }
   }
 
+  @media (max-width: 900px) {
+    .game-shell {
+      transform: scale(0.8);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .shell-sidebar {
+      left: 58%;
+    }
+    .game-shell {
+      transform: scale(0.55);
+    }
+  }
+
+  @media (max-width: 400px) {
+    .game-shell {
+      transform: scale(0.4);
+    }
+  }
+
   .combo-badge {
     margin-top: 4px;
     font-size: 13px;
@@ -764,5 +815,70 @@ export const canvasStyles = css`
     background: orange;
     border-top-right-radius: 5px;
     border-bottom-right-radius: 5px;
+  }
+
+  .decor {
+    position: absolute;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 1;
+  }
+
+  .decor-tree-1 {
+    background-image: url("./media/tree.png");
+    width: 100px;
+    height: 140px;
+    top: 60px;
+    left: 100px;
+  }
+
+  .decor-tree-2 {
+    background-image: url("./media/tree.png");
+    width: 90px;
+    height: 125px;
+    top: -10px;
+    right: 110px;
+    /* no flip — keep the source art as-is */
+  }
+
+  .decor-tree-3 {
+    background-image: url("./media/tree.png");
+    width: 130px;
+    height: 165px;
+    bottom: 50px;
+    left: 90px;
+    /* no flip — keep the source art as-is */
+  }
+
+  .decor-bush-1 {
+    background-image: url("./media/bush.png");
+    width: 90px;
+    height: 70px;
+    top: 50%;
+    left: 0px;
+  }
+  .decor-bush-2 {
+    background-image: url("./media/bush.png");
+    width: 75px;
+    height: 78px;
+    bottom: 55px;
+    right: -10px;
+  }
+  .decor-bush-3 {
+    background-image: url("./media/bush.png");
+    width: 35px;
+    height: 58px;
+    top: 15%;
+    right: 140px;
+  }
+  .decor-bush-4 {
+    background-image: url("./media/bush.png");
+    width: 85px;
+    height: 108px;
+    bottom: 0px;
+    left: 120px;
   }
 `;

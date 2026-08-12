@@ -1,0 +1,65 @@
+#ifndef PLAYERDETECTOR_H
+#define PLAYERDETECTOR_H
+
+#include <stdint.h>
+#include <Arduino.h>
+#include "Interval.h"
+
+struct TriggerEvent {
+    int row; // 1, 2, or 3
+};
+
+class PlayerDetector {
+private:
+    uint8_t trigPin = 18; 
+    uint8_t echoPin = 19;
+
+    unsigned long lastSendTime = 0;
+
+public:
+    Interval checkInterval = Interval(10); 
+
+    void setup() {
+        pinMode(trigPin, OUTPUT);
+        pinMode(echoPin, INPUT);
+    }
+
+    float measureDistance(uint8_t trig, uint8_t echo) {
+        digitalWrite(trig, LOW);
+        delayMicroseconds(2);
+        digitalWrite(trig, HIGH);
+        delayMicroseconds(10);
+        digitalWrite(trig, LOW);
+        
+        long duration = pulseIn(echo, HIGH, 20000); 
+        if (duration == 0) return 999.0;
+        return duration * 0.0343 / 2.0; 
+    }
+
+    int getRowFromDistance(float d) {
+        if (d < 10.0 || d > 360.0)  return 0;
+        if (d < 100.0)              return 1;
+        else if (d < 180.0)         return 2;
+        return 3;                             
+    }
+
+    bool update(TriggerEvent &event) {
+        if (!checkInterval.check()) return false;
+
+        float dist = measureDistance(trigPin, echoPin);
+        int currentRow = getRowFromDistance(dist);
+
+        if (currentRow > 0) {
+            unsigned long now = millis();
+            if (now - lastSendTime >= 140) {
+                lastSendTime = now;
+                event.row = currentRow;
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+
+#endif

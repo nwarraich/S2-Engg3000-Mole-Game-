@@ -1,19 +1,51 @@
-# S2-Engg3000-Mole-Game-
+# S2-Engg3000-Mole-Game
 
-### To run the following steps, ensure you have node.js installed on your computer.
+## Prerequisites
 
-<i>To verify it's installed, run `npm --version` in your terminal/command prompt.</i>
+Ensure you have **Node.js** installed on your computer.  
+Verify installation by running:
 
-### Next, open the S2-ENGG3000-Mole-Game- in your terminal / VSCode (if you have it), and run the following:
+```bash
+npm --version
 
-1. `npm install` to install the new Vite and Lit dependencies.
-2. `npm run dev` to run.
+# Install dependencies
+npm install
 
-To <b>run the websocket server</b>, type into your terminal: `node server.js`. This server communicates with the ESP32 and frontend. Once runnning, and you are _wired up_ according to the pins written in `PlayerDetector.h` (located in the folder \*Andrew's ESP32_Sketch), ensure you change the `serverIP` char* variable to your local ipaddress (inside ClientWrapper.h), update the *internet name* and *internet password\* to connect, and then upload the sketch to the esp32, then test 3D mode. Adjust sensor distances or pin numbers to your liking when testing.
+# Start local web development server
+npm run dev
 
-### New Changes
+```
 
-1. Upload the master sketch (.ino) file to the master ESP32.
-2. Upload the aggregate sketch to the last two ESP32 modules.
-3. Connect to `MyGroup` internet after uploading sketch, enter password: 12345678
-4. Run the game.
+## 2. Hardware Setup (ESP32 Network)
+
+The system operates fully offline using a Master-Aggregate topology over local Wi-Fi and UDP/WebSockets.
+
+### Step-by-Step Flashing Instructions
+
+#### 1. Flash the Master Unit
+
+1. Open the Master ESP32 folder in **VS Code / Arduino IDE**.
+2. Verify sensor pins in `PlayerDetector.h`:
+   - **Trig:** `5`
+   - **Echo:** `18`
+3. Upload the master `.ino` sketch to the central ESP32 module.
+
+#### 2. Flash the Aggregate Units
+
+1. Open the Aggregate ESP32 folder in **VS Code / Arduino IDE**.
+2. Verify sensor pins in `PlayerDetector.h`:
+   - **Trig:** `To Be Decided`
+   - **Echo:** `To Be Decided`
+3. Configure and upload for each unit:
+   - **Left Aggregate:** In `Main.h`, set `const int MY_COLUMN = 0;` and upload.
+   - **Right Aggregate:** In `Main.h`, change to `const int MY_COLUMN = 2;` and upload.
+
+---
+
+### Connecting & Running the Game
+
+1. **Power on** all ESP32 units (Master first).
+2. **Connect** your computer's Wi-Fi to the ESP32 Access Point:
+   - **SSID:** `MyGroup`
+   - **Password:** `12345678`
+3. **Open** the Vite local development server URL (e.g., `http://localhost:5173`) in your browser to start playing.
