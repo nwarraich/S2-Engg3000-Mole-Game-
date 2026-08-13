@@ -110,6 +110,13 @@ export const canvasStyles = css`
     height: 100px;
   }
 
+  .score-stats {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    align-items: center;
+  }
+
   /* ---------- Board ---------- */
 
   .board-wrap {
@@ -304,6 +311,19 @@ export const canvasStyles = css`
     height: 6px;
   }
 
+  .mole-progress {
+    color: black;
+  }
+
+  .moles-left {
+    color: var(--primary);
+    font-weight: bold;
+  }
+
+  .moles-target {
+    color: var(--primary);
+  }
+
   /* ---------- Hammer cursor ---------- */
 
   .hammer-outer {
@@ -480,7 +500,7 @@ export const canvasStyles = css`
     background: var(--foreground);
     padding: 16px;
     font-weight: 700;
-    color: var(--background);
+    color: white;
     transition: opacity 0.15s ease;
   }
   .play-again:hover {
@@ -662,19 +682,19 @@ export const canvasStyles = css`
   @keyframes sidebar-shake {
     0%,
     100% {
-      transform: translateY(-50%) scale(1);
+      transform: translate(calc(-224px - 24px - 100%), -50%) scale(1);
     }
     20% {
-      transform: translateY(-54%) scale(1.1);
+      transform: translate(calc(-224px - 24px - 100%), -54%) scale(1.1);
     }
     40% {
-      transform: translateY(-48%) scale(0.95);
+      transform: translate(calc(-224px - 24px - 100%), -48%) scale(0.95);
     }
     60% {
-      transform: translateY(-52%) scale(1.05);
+      transform: translate(calc(-224px - 24px - 100%), -52%) scale(1.05);
     }
     80% {
-      transform: translateY(-49%) scale(0.98);
+      transform: translate(calc(-224px - 24px - 100%), -49%) scale(0.98);
     }
   }
 
@@ -741,8 +761,18 @@ export const canvasStyles = css`
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.08em;
+    color: black;
+    text-shadow: 0 0 12px rgba(238, 232, 235, 0.97);
+  }
+
+  .combo-badge.cool {
+    color: lightgreen;
+  }
+  .combo-badge.warm {
+    color: #ffd900;
+  }
+  .combo-badge.hot {
     color: #ff007f;
-    text-shadow: 0 0 12px rgba(255, 0, 127, 0.5);
   }
 
   .combo-badge.combo-pop {
@@ -829,18 +859,18 @@ export const canvasStyles = css`
 
   .decor-tree-1 {
     background-image: url("./media/tree.png");
-    width: 100px;
-    height: 140px;
-    top: 60px;
-    left: 100px;
+    width: 85px;
+    height: 125px;
+    top: 70px;
+    left: 105px;
   }
 
   .decor-tree-2 {
     background-image: url("./media/tree.png");
-    width: 90px;
-    height: 125px;
-    top: -10px;
-    right: 110px;
+    width: 65px;
+    height: 100px;
+    top: 5px;
+    right: 122px;
     /* no flip — keep the source art as-is */
   }
 
@@ -855,10 +885,10 @@ export const canvasStyles = css`
 
   .decor-bush-1 {
     background-image: url("./media/bush.png");
-    width: 90px;
-    height: 70px;
-    top: 50%;
-    left: 0px;
+    width: 55px;
+    height: 35px;
+    top: 38%;
+    left: 115px;
   }
   .decor-bush-2 {
     background-image: url("./media/bush.png");
@@ -869,10 +899,10 @@ export const canvasStyles = css`
   }
   .decor-bush-3 {
     background-image: url("./media/bush.png");
-    width: 35px;
-    height: 58px;
+    width: 30px;
+    height: 53px;
     top: 15%;
-    right: 140px;
+    right: 142px;
   }
   .decor-bush-4 {
     background-image: url("./media/bush.png");
@@ -880,5 +910,15 @@ export const canvasStyles = css`
     height: 108px;
     bottom: 0px;
     left: 120px;
+  }
+  .deadzone-alarm {
+    position: absolute;
+    top: 0px;
+    background: url("./media/alarm.png");
+    background-repeat: no-repeat;
+    width: 90px;
+    height: 50px;
+    background-size: 100%;
+    background-position: center;
   }
 `;

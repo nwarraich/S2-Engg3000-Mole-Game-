@@ -37,6 +37,7 @@ class Canvas extends LitElement {
     level: { type: Number, state: true },
     score: { type: Number, state: true },
     level_targets: { type: [Number], state: true },
+    molesWhacked: { type: Number, state: true },
     timeLeft: { type: Number, state: true },
     mode2D: { type: Boolean, state: true },
     playing: { type: Boolean, state: true },
@@ -53,9 +54,8 @@ class Canvas extends LitElement {
     super();
     this.level = 1;
     this.score = 0;
-    this.level_targets = [
-      100, 400, 1000, 2000, 4000, 6000, 10000, 14000, 20000,
-    ];
+    this.level_targets = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    this.molesWhacked = 0;
     this.timeLeft = GAME_DURATION;
     this.mode2D = true;
     this.playing = false;
@@ -165,10 +165,12 @@ class Canvas extends LitElement {
     this.score = 0;
     this.level = 1;
     this.streak = 0;
+    this.molesWhacked = 0;
     this.timeLeft = GAME_DURATION;
     this.activeHoles = new Set();
     this.hitEffects = {};
     this.gameOver = false;
+    this.won = false;
     this.playing = true;
 
     this._tickInterval = setInterval(() => this._tick(), 1000);
@@ -302,6 +304,8 @@ class Canvas extends LitElement {
     this.activeHoles = nextHoles;
 
     this.streak += 1;
+    this.molesWhacked += 1;
+
     const multiplier = getMultiplier(this.streak);
     const points = POINTS_PER_HIT * multiplier;
 
@@ -318,7 +322,7 @@ class Canvas extends LitElement {
     };
     if (
       this.level <= this.level_targets.length &&
-      this.score >= this.level_targets[this.level - 1]
+      this.molesWhacked >= this.level_targets[this.level - 1]
     ) {
       this.nextLevel = true;
     }
@@ -371,7 +375,7 @@ class Canvas extends LitElement {
     return html`<div class="shell-sidebar">
       <div class="level-placeholder">${this.level}</div>
       <score-board
-        .score=${this.score}
+        .score=${this.molesWhacked}
         .target=${this.level_targets[this.level - 1]}
       ></score-board>
     </div>`;
@@ -413,11 +417,16 @@ class Canvas extends LitElement {
 
   levelUp() {
     this.level = this.level + 1;
+    this.molesWhacked = 0;
+
     if (this._reachedMax()) {
       this._winGame();
       return;
     }
-    this.timeLeft += GAME_DURATION;
+
+    this.animateLoadBar();
+
+    this.timeLeft = GAME_DURATION;
   }
 
   getHideDelay(level) {
@@ -432,26 +441,53 @@ class Canvas extends LitElement {
     return Math.random() * range + base;
   }
 
+  _dead_zone() {
+    return html`<span class="deadzone-alarm"></span>`;
+  }
+
   render() {
     return html`
       <div class="shell-container">
         <div class="game-shell">
-          ${this.loadBar()}
-          <header class="stats">
-            <div class="stat-block left">
-              <span class="stat-label">Current Score</span>
-              <div class="stat-value score">${formatScore(this.score)}</div>
-              ${this.streak >= 2
-                ? html`<div class="combo-badge">
-                    ×${getMultiplier(this.streak)} COMBO
-                  </div>`
-                : ""}
-            </div>
-            <div class="stat-block right">
-              <span class="stat-label">Time Left</span>
-              <div class="stat-value time">${formatTime(this.timeLeft)}</div>
-            </div>
-          </header>
+          ${this.playing
+            ? html`
+                ${this.loadBar()}
+                <header class="stats">
+                  <div class="stat-block left">
+                    <span class="stat-label">Current Score</span>
+                    <div class="score-stats">
+                      <div class="stat-value score">
+                        ${formatScore(this.score)}
+                      </div>
+                      ${this.streak >= 2
+                        ? html`<div
+                            class="combo-badge ${this.streak < 4
+                              ? "cool"
+                              : this.streak < 8
+                                ? "warm"
+                                : "hot"}"
+                          >
+                            ×${getMultiplier(this.streak)} COMBO
+                          </div>`
+                        : ""}
+                    </div>
+                    <div class="mole-progress">
+                      <span class="moles-left"
+                        >${this.level_targets[this.level - 1] -
+                        this.molesWhacked}</span
+                      >
+                      to go!
+                    </div>
+                  </div>
+                  <div class="stat-block right">
+                    <span class="stat-label">Time Left</span>
+                    <div class="stat-value time">
+                      ${formatTime(this.timeLeft)}
+                    </div>
+                  </div>
+                </header>
+              `
+            : html``}
 
           <main
             class="board-wrap"
@@ -497,7 +533,7 @@ class Canvas extends LitElement {
               ? html`
                   <div class="hint">
                     <div class="dot pulse"></div>
-                    <p>Tap the moles before they hide!</p>
+                    <p>Whack the moles before they hide!</p>
                     <div class="dot pulse"></div>
                   </div>
                 `

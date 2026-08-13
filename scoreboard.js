@@ -22,7 +22,7 @@ class ScoreBoard extends LitElement {
     }
 
     .progress-fill {
-      background: orange;
+      background: var(--primary);
       width: 100%;
       border-radius: 12px;
       transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* Smoother elastic fill easing */
