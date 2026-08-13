@@ -7,6 +7,7 @@ var GAME_DURATION = 30;
 var TOTAL_HOLES = 9;
 var POINTS_PER_HIT = 10;
 var HOLE_INDICES = Array.from({ length: TOTAL_HOLES }, (_, i) => i);
+//var DEADZONE_CM = 10;
 
 var MULTIPLIER_TIERS = [
   { streak: 15, mult: 20 },
@@ -47,6 +48,8 @@ class Canvas extends LitElement {
     countdownVal: { type: Number, state: true },
     streak: { type: Number, state: true },
     won: { type: Boolean, state: true },
+
+    deadzoneAlert: { type: Boolean, state: true },
   };
 
   constructor() {
@@ -64,6 +67,9 @@ class Canvas extends LitElement {
     this.activeHoles = new Set();
     this.hitEffects = {};
     this._hitPoints = {};
+
+    this.deadzoneAlert = false;
+
     this.countdownVal = -1;
 
     this._tickInterval = null;
@@ -105,6 +111,11 @@ class Canvas extends LitElement {
     this._ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+
+        if (data.deadzone !== undefined) {
+          this.deadzoneAlert = Boolean(data.deadzone);
+        }
+
         // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
         if (data.col !== undefined && data.row !== undefined) {
           const holeIndex = (data.row - 1) * 3 + data.col;
@@ -456,6 +467,15 @@ class Canvas extends LitElement {
     return html`
       <div class="shell-container">
         <div class="game-shell">
+        
+        ${this.deadzoneAlert
+            ? html`
+                <div class="deadzone-banner">
+                  TOO CLOSE TO SENSOR (< 10cm)! STEP BACK!
+                </div>
+              `
+            : ""}
+
           <header class="stats">
             <div class="stat-block left">
               <span class="stat-label">Current Score</span>

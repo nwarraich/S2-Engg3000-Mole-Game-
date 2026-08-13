@@ -736,4 +736,33 @@ export const canvasStyles = css`
     border-top-right-radius: 5px;
     border-bottom-right-radius: 5px;
   }
+    /* ---------- Deadzone Banner ---------- */
+
+  .deadzone-banner {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: #ff2a2a;
+    color: #ffffff;
+    padding: 10px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 20px rgba(255, 42, 42, 0.5);
+    animation: pulse-deadzone 0.6s infinite alternate ease-in-out;
+    pointer-events: none;
+  }
+
+  @keyframes pulse-deadzone {
+    from {
+      transform: translateX(-50%) scale(0.96);
+      opacity: 0.85;
+    }
+    to {
+      transform: translateX(-50%) scale(1.04);
+      opacity: 1;
+    }
+  }
 `;

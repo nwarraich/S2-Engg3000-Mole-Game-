@@ -55,7 +55,12 @@ public:
         webSocket.broadcastTXT(payload);
         Serial.println("[Hub Master] Broadcast Local Trigger: " + payload);
     }
-
+//  DEADZONE BROADCAST 
+    void broadcastDeadzone(bool isDeadzone) {
+        String payload = "{\"deadzone\":" + String(isDeadzone ? "true" : "false") + "}";
+        webSocket.broadcastTXT(payload);
+        Serial.println("[Hub Master] Broadcast Deadzone: " + payload);
+    }
 private:
     void pollRemoteNodes() {
         int packetSize = udp.parsePacket();

@@ -7,6 +7,7 @@
 
 struct TriggerEvent {
     int row; // 1, 2, or 3
+    bool isDeadzone; // true if the player is in the deadzone (row 0)
 };
 
 class PlayerDetector {
@@ -15,6 +16,7 @@ private:
     uint8_t echoPin = 19;
 
     unsigned long lastSendTime = 0;
+    bool lastDeadzoneState = false;
 
 public:
     Interval checkInterval = Interval(10); 
@@ -48,6 +50,16 @@ public:
 
         float dist = measureDistance(trigPin, echoPin);
         int currentRow = getRowFromDistance(dist);
+
+        bool currentDeadzone = (dist > 0.0f && dist < 10.0f);
+        event.isDeadzone = currentDeadzone;
+
+        // Immediately send an update if deadzone status changed
+        if (currentDeadzone != lastDeadzoneState) {
+            lastDeadzoneState = currentDeadzone;
+            event.row = 0;
+            return true;
+        }
 
         if (currentRow > 0) {
             unsigned long now = millis();
