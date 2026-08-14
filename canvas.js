@@ -6,6 +6,7 @@ import { hammerCursorTemplate } from "./hammer-cursor.js";
 var GAME_DURATION = 30;
 var TOTAL_HOLES = 9;
 var POINTS_PER_HIT = 10;
+var BOMB_PENALTY = 20;
 var HOLE_INDICES = Array.from({ length: TOTAL_HOLES }, (_, i) => i);
 
 var MULTIPLIER_TIERS = [
@@ -19,6 +20,16 @@ var MULTIPLIER_TIERS = [
 
 function getMultiplier(streak) {
   return MULTIPLIER_TIERS.find((t) => streak >= t.streak).mult;
+}
+
+function getBombChance(level) {
+  const MIN_CHANCE = 0.10; // 10% at level 1
+  const MAX_CHANCE = 0.50; // 50% at level 10
+  const MAX_LEVEL = 10;
+
+  const t = Math.min(1, (level - 1) / (MAX_LEVEL - 1));
+
+  return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * t;
 }
 
 function formatTime(seconds) {
@@ -45,6 +56,7 @@ class Canvas extends LitElement {
     nextLevel: { type: Boolean, state: true },
     gameOver: { type: Boolean, state: true },
     activeHoles: { type: Object, state: true },
+    bombHoles: { type: Object, state: true },
     hitEffects: { type: Object, state: true },
     countdownVal: { type: Number, state: true },
     streak: { type: Number, state: true },
@@ -65,6 +77,7 @@ class Canvas extends LitElement {
     this.nextLevel = false;
     this.gameOver = false;
     this.activeHoles = new Set();
+    this.bombHoles = new Set();
     this.hitEffects = {};
     this._hitPoints = {};
     this.countdownVal = -1;
@@ -178,6 +191,7 @@ class Canvas extends LitElement {
     this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
     this.activeHoles = new Set();
+    this.bombHoles = new Set();
     this.hitEffects = {};
     this.gameOver = false;
     this.won = false;
@@ -207,6 +221,7 @@ class Canvas extends LitElement {
     this.level = 1;
     this.streak = 0;
     this.activeHoles = new Set();
+    this.bombHoles = new Set();
     this.hitEffects = {};
     this.molesWhacked = 0;
     this.whackedTotal = 0;
@@ -237,6 +252,7 @@ class Canvas extends LitElement {
   _endGame() {
     this.playing = false;
     this.activeHoles = new Set();
+    this.bombHoles = new Set();
     this.hitEffects = {};
     this.gameOver = true;
     this.streak = 0;
@@ -246,6 +262,7 @@ class Canvas extends LitElement {
   _winGame() {
     this.playing = false;
     this.activeHoles = new Set();
+    this.bombHoles = new Set();
     this.hitEffects = {};
     this.won = true;
     this.gameOver = true;
@@ -263,6 +280,13 @@ class Canvas extends LitElement {
         const next = new Set(this.activeHoles);
         next.add(hole);
         this.activeHoles = next;
+
+      // Randomly add a bomb hole with a certain chance
+      if (Math.random() < getBombChance(this.level)) {
+        const nextBombs = new Set(this.bombHoles);
+        nextBombs.add(hole);
+        this.bombHoles = nextBombs;
+      } 
       }
     }
 
@@ -272,21 +296,34 @@ class Canvas extends LitElement {
       if (!this.playing || this.nextLevel) return;
 
       const next = new Set();
+      const nextBombs = new Set();
+
       const escapeChance = this.getEscapeChance(this.level);
+
       this.activeHoles.forEach((h) => {
+        const isBomb = this.bombHoles.has(h);
+
+        if (isBomb) {
+          return;
+        }
+
         if (Math.random() >= escapeChance) {
           next.add(h);
         } else {
           this._escapingHoles = this._escapingHoles || new Set();
           this._escapingHoles.add(h);
+
           this.streak = 0; // combo broken
 
-          setTimeout(() => this._escapingHoles?.delete(h), 400);
+          setTimeout(() => {
+            this._escapingHoles?.delete(h);
+          }, 400);
         }
       });
       this.activeHoles = next;
+      this.bombHoles = nextBombs;
     }, hideDelay);
-    this._hideTimeouts.add(hideTimer);
+    
 
     // Schedule the next spawn tick
     const nextSpawnDelay = this.getSpawnDelay(this.level);
@@ -295,8 +332,11 @@ class Canvas extends LitElement {
 
   whack(holeIndex) {
     if (this._reachedMax()) this._winGame();
+    
     if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
       return;
+
+    const isBomb = this.bombHoles.has(holeIndex);
 
     const holes = this.renderRoot.querySelectorAll(".hole");
     const targetHole = holes[holeIndex];
@@ -315,6 +355,42 @@ class Canvas extends LitElement {
     }
 
     this._swingHammer();
+
+    // Bomb hit
+    if (isBomb) {
+      const nextHoles = new Set(this.activeHoles);
+      nextHoles.delete(holeIndex);
+      this.activeHoles = nextHoles;
+
+      const nextBombs = new Set(this.bombHoles);
+      nextBombs.delete(holeIndex);
+      this.bombHoles = nextBombs;
+
+      // Bomb penalty
+      this.score = Math.max(0, this.score - BOMB_PENALTY);
+
+      // Bomb breaks the combo
+      this.streak = 0;
+
+      this.hitEffects = {
+        ...this.hitEffects,
+        [holeIndex]: Date.now(),
+        bomb: true,
+      };
+
+      const bombTimer = setTimeout(() => {
+        this._hitTimeouts.delete(bombTimer);
+
+        const rest = { ...this.hitEffects };
+        delete rest[holeIndex];
+
+        this.hitEffects = rest;
+      }, 800);
+
+      this._hitTimeouts.add(bombTimer);
+
+      return;
+    }
 
     const nextHoles = new Set(this.activeHoles);
     nextHoles.delete(holeIndex);
@@ -623,10 +699,12 @@ class Canvas extends LitElement {
 
   _renderHole(i) {
     const isActive = this.activeHoles.has(i);
+    const isBomb = this.bombHoles.has(i);
     const hitData = this.hitEffects[i];
     const isHit = Boolean(this.hitEffects[i]);
+    const isBombHit = isHit && this.hitEffects.bomb;
     const isEscaping = this._escapingHoles?.has(i);
-    const moleClass = `mole${isActive ? " up" : ""}${isHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
+    const moleClass = `mole${isActive && !isBomb ? " up" : ""}${isHit && !isBombHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
 
     return html`
       <button
@@ -642,11 +720,20 @@ class Canvas extends LitElement {
         }}
       >
         <div class="hole-inner">
+          ${isBomb
+            ? html`
+                <div class="bomb">
+                  <img src="./media/bomb.png" alt="Bomb" />
+                </div>
+              `
+            : ""}
+
           <div class=${moleClass}>
             <div class="eyes"><span></span><span></span></div>
             <div class="nose"></div>
           </div>
-          ${isHit
+
+          ${isHit && !isBombHit
             ? html`
                 <div class="dust">
                   <span class="speck"></span>
@@ -656,8 +743,16 @@ class Canvas extends LitElement {
                   <span class="speck"></span>
                   <span class="speck"></span>
                 </div>
+
                 <div class="score-float">
                   +${this._hitPoints[i] || POINTS_PER_HIT}
+                </div>
+              `
+            : ""}
+          ${isBombHit
+            ? html`
+                <div class="bomb-score-float">
+                  -20
                 </div>
               `
             : ""}

@@ -219,6 +219,92 @@ export const canvasStyles = css`
     animation: mole-hide 0.28s ease-in both;
   }
 
+   /* bomb */
+
+  .bomb {
+    position: absolute;
+    bottom: 40%;
+    left: 45%;
+    width: 48%;
+    height: 48%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    animation: bomb-pop 0.35s var(--ease-elastic) both;
+    pointer-events: none;
+  }
+
+  .bomb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .bomb.bomb-hit {
+    animation: bomb-hit 0.25s ease-out both;
+  }
+
+  .bomb-score-float {
+    position: absolute;
+    top: 33%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: 800;
+    color: red;
+    pointer-events: none;
+    animation: bomb-score-float 0.8s ease-out both;
+    z-index: 5;
+  }
+
+  @keyframes bomb-pop {
+    0% {
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+    }
+
+    60% {
+      transform: translateX(-50%) scale(1.15);
+      opacity: 1;
+    }
+
+    100% {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bomb-hit {
+    0% {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+
+    50% {
+      transform: translateX(-50%) scale(1.3) rotate(8deg);
+      opacity: 1;
+    }
+
+    100% {
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes bomb-score-float {
+    0% {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    100% {
+      transform: translateX(-50%) translateY(-40px);
+      opacity: 0;
+    }
+  }
+
   .eyes {
     display: flex;
     gap: 8px;
