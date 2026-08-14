@@ -5,8 +5,15 @@
 #include <Arduino.h>
 #include "Interval.h"
 
+enum EventType {
+    EVENT_WHACK,
+    EVENT_DEADZONE
+};
+
 struct TriggerEvent {
     int row; // 1, 2, or 3
+    EventType type;
+    bool isDeadzone = false;
 };
 
 class PlayerDetector {
@@ -15,6 +22,8 @@ private:
     uint8_t echoPin = 18;
 
     unsigned long lastSendTime = 0;
+    
+    bool lastDeadzoneState = false;
 
 public:
     Interval checkInterval = Interval(10); 
@@ -37,9 +46,11 @@ public:
     }
 
     int getRowFromDistance(float d) {
-        if (d < 10.0 || d > 360.0)  return 0;
-        if (d < 100.0)              return 1;
-        else if (d < 180.0)         return 2;
+        if (d > 360.0)      return 0;
+
+        if (d < 10.0)       return -1; // deadzone
+        if (d < 100.0) return 1;
+        if (d < 180.0) return 2;
         return 3;                             
     }
 
@@ -49,11 +60,21 @@ public:
         float dist = measureDistance(trigPin, echoPin);
         int currentRow = getRowFromDistance(dist);
 
+        bool inDeadzone = (currentRow == -1);
+
+        if (inDeadzone != lastDeadzoneState) {
+            lastDeadzoneState = inDeadzone;
+            event.type = EVENT_DEADZONE;
+            event.isDeadzone = inDeadzone;
+            return true;
+        }
+
         if (currentRow > 0) {
             unsigned long now = millis();
             if (now - lastSendTime >= 140) {
                 lastSendTime = now;
                 event.row = currentRow;
+                event.type = EVENT_WHACK;
                 return true;
             }
         }

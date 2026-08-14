@@ -72,8 +72,17 @@ private:
         buf[len] = '\0';
 
         int col, row;
+        char stateStr[16];
+        
         if (sscanf(buf, "%d,%d", &col, &row) == 2) {
             broadcastWhackTrigger(col, row);
+        }
+        else if (sscanf(buf, "%d,%15s", &col, stateStr) == 2) {
+            if (strcmp(stateStr, "DEADZONE_TRUE") == 0) {
+                broadcastDeadzone(true);
+            } else if (strcmp(stateStr, "DEADZONE_FALSE") == 0) {
+                broadcastDeadzone(false);
+            }
         }
     }
 };

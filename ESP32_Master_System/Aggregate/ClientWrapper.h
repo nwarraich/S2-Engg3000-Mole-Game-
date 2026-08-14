@@ -52,6 +52,19 @@ public:
             Serial.println("Sent UDP Trigger: " + String(packet));
         }
     }
+
+    void sendDeadzoneTrigger(int col, bool isDeadzone) {
+        if (WiFi.status() == WL_CONNECTED) {
+            char packet[32];
+            snprintf(packet, sizeof(packet), "%d,%s", col, isDeadzone ? "DEADZONE_TRUE" : "DEADZONE_FALSE");
+
+            udp.beginPacket(hubIP, UDP_PORT);
+            udp.print(packet);
+            udp.endPacket();
+
+            Serial.println("Sent UDP Deadzone: " + String(packet));
+        }
+    }
 };
 
 #endif

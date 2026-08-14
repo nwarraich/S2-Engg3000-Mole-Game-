@@ -38,6 +38,7 @@ class Canvas extends LitElement {
     score: { type: Number, state: true },
     level_targets: { type: [Number], state: true },
     molesWhacked: { type: Number, state: true },
+    whackedTotal: { type: Number, state: true },
     timeLeft: { type: Number, state: true },
     mode2D: { type: Boolean, state: true },
     playing: { type: Boolean, state: true },
@@ -48,6 +49,7 @@ class Canvas extends LitElement {
     countdownVal: { type: Number, state: true },
     streak: { type: Number, state: true },
     won: { type: Boolean, state: true },
+    deadzoneAlert: { type: Boolean, state: true },
   };
 
   constructor() {
@@ -56,6 +58,7 @@ class Canvas extends LitElement {
     this.score = 0;
     this.level_targets = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
     this.molesWhacked = 0;
+    this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
     this.mode2D = true;
     this.playing = false;
@@ -65,6 +68,7 @@ class Canvas extends LitElement {
     this.hitEffects = {};
     this._hitPoints = {};
     this.countdownVal = -1;
+    this.deadzoneAlert = false;
 
     this._tickInterval = null;
     this._spawnTimeout = null;
@@ -102,6 +106,11 @@ class Canvas extends LitElement {
     this._ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+
+        if (data.deadzone !== undefined) {
+          this.deadzoneAlert = Boolean(data.deadzone);
+        }
+
         // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
         if (data.col !== undefined && data.row !== undefined) {
           const holeIndex = (data.row - 1) * 3 + data.col;
@@ -166,6 +175,7 @@ class Canvas extends LitElement {
     this.level = 1;
     this.streak = 0;
     this.molesWhacked = 0;
+    this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
     this.activeHoles = new Set();
     this.hitEffects = {};
@@ -193,6 +203,13 @@ class Canvas extends LitElement {
     this.score = 0;
     this.gameOver = false;
     this.playing = false;
+    this.won = false;
+    this.level = 1;
+    this.streak = 0;
+    this.activeHoles = new Set();
+    this.hitEffects = {};
+    this.molesWhacked = 0;
+    this.whackedTotal = 0;
   }
 
   _countdownTick() {
@@ -305,6 +322,7 @@ class Canvas extends LitElement {
 
     this.streak += 1;
     this.molesWhacked += 1;
+    this.whackedTotal += 1;
 
     const multiplier = getMultiplier(this.streak);
     const points = POINTS_PER_HIT * multiplier;
@@ -442,13 +460,21 @@ class Canvas extends LitElement {
   }
 
   _dead_zone() {
-    return html`<span class="deadzone-alarm"></span>`;
+    if (this.playing && this.deadzoneAlert) {
+      return html`
+        <div class="deadzone-alarm">
+          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
+          <div class="deadzone-icon"></div>
+        </div>
+      `;
+    }
   }
 
   render() {
     return html`
       <div class="shell-container">
         <div class="game-shell">
+          ${this._dead_zone()}
           ${this.playing
             ? html`
                 ${this.loadBar()}
@@ -557,9 +583,8 @@ class Canvas extends LitElement {
                     <p class="subtitle">
                       ${this.won
                         ? "You cleared all 10 levels! Final tally:"
-                        : html`You bashed
-                          ${Math.floor(this.score / POINTS_PER_HIT)} moles back
-                          into their cozy tunnels.`}
+                        : html`You bashed ${this.whackedTotal} moles back into
+                          their cozy tunnels.`}
                     </p>
                     <div class="final-score">${formatScore(this.score)}</div>
                     <button class="play-again" @click=${() => this.startGame()}>

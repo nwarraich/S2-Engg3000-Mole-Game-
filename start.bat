@@ -22,3 +22,9 @@ echo Opening browser...
 start http://localhost:5173
 
 echo Game is running! Keep this window open during play.
+
+pause >nul
+
+:: Kill the specific window named WhackAMole_Server on exit
+taskkill /FI "WINDOWTITLE eq WhackAMole_Server*" /F /T >nul 2>&1
+

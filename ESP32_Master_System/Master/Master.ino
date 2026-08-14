@@ -17,6 +17,11 @@ void loop() {
 
     TriggerEvent event;
     if (detector.update(event)) {
-        hub.broadcastWhackTrigger(MY_COLUMN, event.row);
+        if (event.type == EVENT_WHACK) {
+            hub.broadcastWhackTrigger(MY_COLUMN, event.row);
+        }
+        else if (event.type == EVENT_DEADZONE) {
+            hub.broadcastDeadzone(event.isDeadzone);
+        }
     }
 }

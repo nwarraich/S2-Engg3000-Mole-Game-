@@ -5,8 +5,14 @@
 #include <Arduino.h>
 #include "Interval.h"
 
+enum EventType {
+    EVENT_WHACK,
+    EVENT_DEADZONE
+};
+
 struct TriggerEvent {
     int row; // 1, 2, or 3
+    EventType type;
     bool isDeadzone; // true if the player is in the deadzone (row 0)
 };
 
@@ -39,9 +45,11 @@ public:
     }
 
     int getRowFromDistance(float d) {
-        if (d < 10.0 || d > 360.0)  return 0;
-        if (d < 100.0)              return 1;
-        else if (d < 180.0)         return 2;
+        if (d > 360.0)      return 0;
+
+        if (d < 10.0)       return -1; // deadzone
+        if (d < 100.0) return 1;
+        if (d < 180.0) return 2;
         return 3;                             
     }
 
@@ -51,13 +59,12 @@ public:
         float dist = measureDistance(trigPin, echoPin);
         int currentRow = getRowFromDistance(dist);
 
-        bool currentDeadzone = (dist > 0.0f && dist < 10.0f);
-        event.isDeadzone = currentDeadzone;
+        bool inDeadzone = (currentRow == -1);
 
-        // Immediately send an update if deadzone status changed
-        if (currentDeadzone != lastDeadzoneState) {
-            lastDeadzoneState = currentDeadzone;
-            event.row = 0;
+        if (inDeadzone != lastDeadzoneState) {
+            lastDeadzoneState = inDeadzone;
+            event.type = EVENT_DEADZONE;
+            event.isDeadzone = inDeadzone;
             return true;
         }
 
@@ -66,6 +73,7 @@ public:
             if (now - lastSendTime >= 140) {
                 lastSendTime = now;
                 event.row = currentRow;
+                event.type = EVENT_WHACK;
                 return true;
             }
         }

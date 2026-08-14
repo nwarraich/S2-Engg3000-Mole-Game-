@@ -911,14 +911,54 @@ export const canvasStyles = css`
     bottom: 0px;
     left: 120px;
   }
+  /* ---------- Deadzone Banner ---------- */
+
   .deadzone-alarm {
     position: absolute;
-    top: 0px;
-    background: url("./media/alarm.png");
-    background-repeat: no-repeat;
-    width: 90px;
-    height: 50px;
-    background-size: 100%;
-    background-position: center;
+    top: -10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    color: white;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .deadzone-text {
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    text-shadow:
+      0 0 6px rgba(0, 0, 0, 0.9),
+      0 0 2px red;
+
+    filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.7));
+    animation: pulse-deadzone 0.2s infinite alternate ease-in-out;
+  }
+
+  .deadzone-icon {
+    width: 125px;
+    height: 125px;
+    background: url("./media/mole_alarm.png") no-repeat center / contain;
+
+    filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.7));
+    animation: pulse-deadzone 0.2s infinite alternate ease-in-out;
+  }
+
+  @keyframes pulse-deadzone {
+    from {
+      transform: scale(0.95);
+      filter: drop-shadow(0 0 6px rgba(255, 0, 0, 0.5));
+      opacity: 0.85;
+    }
+    to {
+      transform: scale(1.18); /* Bigger pulse expansion */
+      filter: drop-shadow(0 0 16px rgba(255, 0, 0, 0.95));
+      opacity: 1;
+    }
   }
 `;

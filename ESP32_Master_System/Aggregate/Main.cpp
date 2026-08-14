@@ -15,11 +15,12 @@ void Main::loop() {
 
     TriggerEvent event;
     if (detector.update(event)) {
-        // 1. Always notify the frontend/hub about the current deadzone status
-        client.broadcastDeadzone(event.isDeadzone);
-
-        // 2. Only send a whack trigger if NOT in the deadzone and row is valid
-        if (!event.isDeadzone && event.row > 0) {
+        if (event.type == EVENT_DEADZONE) {
+            // Sends "<col>,DEADZONE_TRUE" or "<col>,DEADZONE_FALSE" to Hub
+            client.sendDeadzoneTrigger(MY_COLUMN, event.isDeadzone);
+        }
+        else if (event.type == EVENT_WHACK) {
+            // Sends "<col>,<row>" to Hub
             client.sendWhackTrigger(MY_COLUMN, event.row);
         }
     }
