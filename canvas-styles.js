@@ -178,7 +178,7 @@ export const canvasStyles = css`
     width: 100%;
     align-items: flex-end;
     justify-content: center;
-    overflow: visible; /* Allows mole to pop above the hole boundary */
+    overflow: visible !important; /* Allows mole to pop above the hole boundary */
     isolation: isolate;
   }
 
@@ -219,92 +219,6 @@ export const canvasStyles = css`
     animation: mole-hide 0.28s ease-in both;
   }
 
-   /* bomb */
-
-  .bomb {
-    position: absolute;
-    bottom: 40%;
-    left: 45%;
-    width: 48%;
-    height: 48%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    animation: bomb-pop 0.35s var(--ease-elastic) both;
-    pointer-events: none;
-  }
-
-  .bomb img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .bomb.bomb-hit {
-    animation: bomb-hit 0.25s ease-out both;
-  }
-
-  .bomb-score-float {
-    position: absolute;
-    top: 33%;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 20px;
-    font-weight: 800;
-    color: red;
-    pointer-events: none;
-    animation: bomb-score-float 0.8s ease-out both;
-    z-index: 5;
-  }
-
-  @keyframes bomb-pop {
-    0% {
-      transform: translateX(-50%) scale(0);
-      opacity: 0;
-    }
-
-    60% {
-      transform: translateX(-50%) scale(1.15);
-      opacity: 1;
-    }
-
-    100% {
-      transform: translateX(-50%) scale(1);
-      opacity: 1;
-    }
-  }
-
-  @keyframes bomb-hit {
-    0% {
-      transform: translateX(-50%) scale(1);
-      opacity: 1;
-    }
-
-    50% {
-      transform: translateX(-50%) scale(1.3) rotate(8deg);
-      opacity: 1;
-    }
-
-    100% {
-      transform: translateX(-50%) scale(0);
-      opacity: 0;
-    }
-  }
-
-  @keyframes bomb-score-float {
-    0% {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-    }
-
-    100% {
-      transform: translateX(-50%) translateY(-40px);
-      opacity: 0;
-    }
-  }
-
   .eyes {
     display: flex;
     gap: 8px;
@@ -330,7 +244,7 @@ export const canvasStyles = css`
     transform: translateX(-50%);
     font-size: 20px;
     font-weight: 700;
-    color: var(--primary);
+    color: white;
     pointer-events: none;
     animation: score-float 0.8s ease-out both;
   }
@@ -404,6 +318,37 @@ export const canvasStyles = css`
   .moles-left {
     color: var(--primary);
     font-weight: bold;
+  }
+
+  .moles-left {
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  /* Red pop and flash animation when losing progress */
+  .moles-left.penalty-flash {
+    animation: moles-left-danger 0.5s ease-out;
+    color: #ff2222;
+    text-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+  }
+
+  @keyframes moles-left-danger {
+    0% {
+      transform: scale(1);
+      color: currentColor;
+    }
+    30% {
+      transform: scale(1.6);
+      color: #ff0000;
+    }
+    60% {
+      transform: scale(1.2);
+      color: #ff3333;
+    }
+    100% {
+      transform: scale(1);
+      color: currentColor;
+    }
   }
 
   .moles-target {
@@ -794,7 +739,7 @@ export const canvasStyles = css`
     font-weight: 900;
     color: var(--primary);
     text-shadow: 0 0 30px color-mix(in srgb, var(--primary) 50%, transparent);
-    animation: count-boom 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+    animation: count-boom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4;
   }
 
   .countdown-number.go {
@@ -807,17 +752,13 @@ export const canvasStyles = css`
       transform: scale(0.3);
       opacity: 0;
     }
-    30% {
-      transform: scale(1.1);
-      opacity: 1;
-    }
-    70% {
-      transform: scale(1);
+    50% {
+      transform: scale(1.4);
       opacity: 1;
     }
     100% {
-      transform: scale(1.4);
-      opacity: 0;
+      transform: scale(1);
+      opacity: 1;
     }
   }
 
@@ -1045,6 +986,173 @@ export const canvasStyles = css`
       transform: scale(1.18); /* Bigger pulse expansion */
       filter: drop-shadow(0 0 16px rgba(255, 0, 0, 0.95));
       opacity: 1;
+    }
+  }
+
+  /* bomb */
+
+  .bomb {
+    position: absolute;
+    bottom: 40%;
+    left: 45%;
+    width: 58%;
+    height: 58%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    animation: bomb-pop 0.35s var(--ease-elastic) both;
+    pointer-events: none;
+  }
+
+  .bomb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .bomb-score-float {
+    position: absolute;
+    top: 33%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: 800;
+    color: red;
+    pointer-events: none;
+    animation: bomb-score-float 0.8s ease-out both;
+    z-index: 5;
+  }
+
+  .bomb-dust .speck {
+    width: 18px; /* Increased from 10px */
+    height: 18px; /* Increased from 10px */
+    background: #2b180a; /* Darker, punchier dirt color */
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+    z-index: 10; /* Ensures it sits above bomb graphics */
+  }
+
+  /* Spread bomb dirt specks out */
+  .bomb-dust .speck:nth-child(1) {
+    --tx: -85px;
+    --ty: -65px;
+  }
+  .bomb-dust .speck:nth-child(2) {
+    --tx: 85px;
+    --ty: -70px;
+  }
+  .bomb-dust .speck:nth-child(3) {
+    --tx: -95px;
+    --ty: 25px;
+  }
+  .bomb-dust .speck:nth-child(4) {
+    --tx: 95px;
+    --ty: 35px;
+  }
+  .bomb-dust .speck:nth-child(5) {
+    --tx: -35px;
+    --ty: -100px;
+  }
+  .bomb-dust .speck:nth-child(6) {
+    --tx: 40px;
+    --ty: -95px;
+  }
+  .bomb-dust .speck:nth-child(7) {
+    --tx: -65px;
+    --ty: 75px;
+  }
+  .bomb-dust .speck:nth-child(8) {
+    --tx: 65px;
+    --ty: 80px;
+  }
+
+  /* Screen Shake Effect */
+  .shake {
+    animation: camera-shake 0.35s ease-in-out;
+  }
+
+  @keyframes bomb-pop {
+    0% {
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+    }
+    60% {
+      transform: translateX(-50%) scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bomb-hit {
+    0% {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: translateX(-50%) scale(1.3) rotate(8deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes bomb-score-float {
+    0% {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(-50%) translateY(-40px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes camera-shake {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    20% {
+      transform: translate(-6px, 4px) rotate(-1deg);
+    }
+    40% {
+      transform: translate(6px, -4px) rotate(1deg);
+    }
+    60% {
+      transform: translate(-4px, -2px);
+    }
+    80% {
+      transform: translate(4px, 2px);
+    }
+  }
+
+  .shell-sidebar.shake-penalty {
+    animation: sidebar-penalty-shake 0.35s ease-in-out;
+  }
+
+  @keyframes sidebar-penalty-shake {
+    0%,
+    100% {
+      transform: translate(calc(-224px - 24px - 100%), -50%) scale(1);
+    }
+    20% {
+      transform: translate(calc(-224px - 24px - 100% - 10px), -54%) scale(0.95);
+      filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.9));
+    }
+    40% {
+      transform: translate(calc(-224px - 24px - 100% + 10px), -46%) scale(0.95);
+    }
+    60% {
+      transform: translate(calc(-224px - 24px - 100% - 5px), -52%) scale(0.98);
+    }
+    80% {
+      transform: translate(calc(-224px - 24px - 100% + 5px), -48%) scale(0.98);
     }
   }
 `;

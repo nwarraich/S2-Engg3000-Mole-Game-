@@ -23,13 +23,11 @@ function getMultiplier(streak) {
 }
 
 function getBombChance(level) {
-  const MIN_CHANCE = 0.10; // 10% at level 1
-  const MAX_CHANCE = 0.50; // 50% at level 10
-  const MAX_LEVEL = 10;
-
-  const t = Math.min(1, (level - 1) / (MAX_LEVEL - 1));
-
-  return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * t;
+  if (level <= 1) return 0; // No bombs on level 1!
+  const MIN_CHANCE = 0.05; // 5% at level 2
+  const MAX_CHANCE = 0.45; // 45% at max level
+  const t = (level - 2) / 8;
+  return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * Math.min(1, Math.max(0, t));
 }
 
 function formatTime(seconds) {
@@ -62,6 +60,7 @@ class Canvas extends LitElement {
     streak: { type: Number, state: true },
     won: { type: Boolean, state: true },
     deadzoneAlert: { type: Boolean, state: true },
+    progressPenalty: { type: Boolean, state: true },
   };
 
   constructor() {
@@ -82,6 +81,9 @@ class Canvas extends LitElement {
     this._hitPoints = {};
     this.countdownVal = -1;
     this.deadzoneAlert = false;
+
+    this.progressPenalty = false;
+    this._penaltyTimeout = null;
 
     this._tickInterval = null;
     this._spawnTimeout = null;
@@ -180,6 +182,11 @@ class Canvas extends LitElement {
     this._hitTimeouts.forEach((t) => clearTimeout(t));
     this._hideTimeouts.clear();
     this._hitTimeouts.clear();
+
+    const boardNode = this.renderRoot?.querySelector(".board");
+    boardNode?.classList.remove("shake");
+    clearTimeout(this._penaltyTimeout);
+    this.progressPenalty = false;
   }
 
   startGame() {
@@ -191,8 +198,8 @@ class Canvas extends LitElement {
     this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
     this.activeHoles = new Set();
-    this.bombHoles = new Set();
     this.hitEffects = {};
+    this.bombHoles = new Set();
     this.gameOver = false;
     this.won = false;
     this.playing = true;
@@ -281,12 +288,12 @@ class Canvas extends LitElement {
         next.add(hole);
         this.activeHoles = next;
 
-      // Randomly add a bomb hole with a certain chance
-      if (Math.random() < getBombChance(this.level)) {
-        const nextBombs = new Set(this.bombHoles);
-        nextBombs.add(hole);
-        this.bombHoles = nextBombs;
-      } 
+        // Randomly add a bomb hole with a certain chance
+        if (Math.random() < getBombChance(this.level)) {
+          const nextBombs = new Set(this.bombHoles);
+          nextBombs.add(hole);
+          this.bombHoles = nextBombs;
+        }
       }
     }
 
@@ -312,28 +319,62 @@ class Canvas extends LitElement {
         } else {
           this._escapingHoles = this._escapingHoles || new Set();
           this._escapingHoles.add(h);
-
           this.streak = 0; // combo broken
 
-          setTimeout(() => {
-            this._escapingHoles?.delete(h);
-          }, 400);
+          setTimeout(() => this._escapingHoles?.delete(h), 400);
         }
       });
       this.activeHoles = next;
       this.bombHoles = nextBombs;
     }, hideDelay);
-    
+    this._hideTimeouts.add(hideTimer);
 
     // Schedule the next spawn tick
     const nextSpawnDelay = this.getSpawnDelay(this.level);
     this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
   }
 
+  _screenShake() {
+    const boardNode = this.renderRoot.querySelector(".board");
+    if (boardNode) {
+      boardNode.classList.remove("shake");
+      void boardNode.offsetWidth; // Force reflow
+      boardNode.classList.add("shake");
+
+      // Clean up when animation finishes
+      boardNode.addEventListener(
+        "animationend",
+        () => {
+          boardNode.classList.remove("shake");
+        },
+        { once: true },
+      );
+    }
+  }
+
+  _shakeSidebar() {
+    const sidebar = this.renderRoot.querySelector(".shell-sidebar");
+    if (sidebar) {
+      sidebar.classList.remove("shake-penalty");
+      void sidebar.offsetWidth; // Force reflow
+      sidebar.classList.add("shake-penalty");
+
+      sidebar.addEventListener(
+        "animationend",
+        () => sidebar.classList.remove("shake-penalty"),
+        { once: true },
+      );
+    }
+  }
+
   whack(holeIndex) {
     if (this._reachedMax()) this._winGame();
-    
-    if (!this.playing || !this.activeHoles.has(holeIndex) || this.nextLevel)
+    if (
+      !this.playing ||
+      !this.activeHoles.has(holeIndex) ||
+      this.nextLevel ||
+      this.countdownVal >= 0
+    )
       return;
 
     const isBomb = this.bombHoles.has(holeIndex);
@@ -362,28 +403,43 @@ class Canvas extends LitElement {
       nextHoles.delete(holeIndex);
       this.activeHoles = nextHoles;
 
-      const nextBombs = new Set(this.bombHoles);
-      nextBombs.delete(holeIndex);
-      this.bombHoles = nextBombs;
-
       // Bomb penalty
       this.score = Math.max(0, this.score - BOMB_PENALTY);
+      this.molesWhacked = Math.max(0, this.molesWhacked - 2);
 
       // Bomb breaks the combo
       this.streak = 0;
 
+      // Screen shake feedback
+      this._screenShake();
+      this._shakeSidebar();
+
+      // Trigger red flash on the remaining count
+      this.progressPenalty = false;
+      clearTimeout(this._penaltyTimeout);
+
+      // Force reflow/state re-render for rapid consecutive hits
+      this.updateComplete.then(() => {
+        this.progressPenalty = true;
+        this._penaltyTimeout = setTimeout(() => {
+          this.progressPenalty = false;
+        }, 600);
+      });
+
       this.hitEffects = {
         ...this.hitEffects,
-        [holeIndex]: Date.now(),
-        bomb: true,
+        [holeIndex]: { time: Date.now(), isBomb: true },
       };
 
       const bombTimer = setTimeout(() => {
         this._hitTimeouts.delete(bombTimer);
 
+        const nextBombs = new Set(this.bombHoles);
+        nextBombs.delete(holeIndex);
+        this.bombHoles = nextBombs;
+
         const rest = { ...this.hitEffects };
         delete rest[holeIndex];
-
         this.hitEffects = rest;
       }, 800);
 
@@ -463,7 +519,13 @@ class Canvas extends LitElement {
       this.activeHoles = new Set();
 
       this.countdownVal = 3;
-      this._tickInterval = setInterval(() => this._countdownTick(), 1000);
+      this._tickInterval = setInterval(() => {
+        if (this.countdownVal == 0) {
+          this.countdownVal = -1;
+          return;
+        }
+        this._countdownTick();
+      }, 1000);
     }
 
     return html`<div class="shell-sidebar">
@@ -476,22 +538,20 @@ class Canvas extends LitElement {
   }
 
   getEscapeChance(level) {
-    const MIN_CHANCE = 0.15;
-    const MAX_CHANCE = 0.32;
-    const MAX_LEVEL = 10;
-    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
+    const MIN_CHANCE = 0.05; // 5% escape at L1
+    const MAX_CHANCE = 0.45; // 45% escape at L10
+    const t = (level - 1) / 9;
     return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * t;
   }
 
   getSpawnDelay(level) {
-    const MIN_BASE = 400;
-    const MAX_BASE = 250;
+    const MIN_BASE = 1200; // Slow spawns at L1 (1.2s base)
+    const MAX_BASE = 250; // Rapid spawns at L10
     const MIN_RANGE = 600;
-    const MAX_RANGE = 350;
-    const MAX_LEVEL = 10;
-    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
-    const base = MIN_BASE + (MAX_BASE - MIN_BASE) * t;
-    const range = MIN_RANGE + (MAX_RANGE - MIN_RANGE) * t;
+    const MAX_RANGE = 200;
+    const t = (level - 1) / 9;
+    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * t;
+    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * t;
     return Math.random() * range + base;
   }
 
@@ -524,14 +584,13 @@ class Canvas extends LitElement {
   }
 
   getHideDelay(level) {
-    const MIN_BASE = 700;
-    const MAX_BASE = 550;
-    const MIN_RANGE = 800;
-    const MAX_RANGE = 650;
-    const MAX_LEVEL = 10;
-    const t = Math.min(1, ((level - 1) / (MAX_LEVEL - 1)) ** 2);
-    const base = MIN_BASE + (MAX_BASE - MIN_BASE) * t;
-    const range = MIN_RANGE + (MAX_RANGE - MIN_RANGE) * t;
+    const MIN_BASE = 1800; // Moles linger for 1.8s+ at L1
+    const MAX_BASE = 500; // Duck down quickly at L10
+    const MIN_RANGE = 600;
+    const MAX_RANGE = 300;
+    const t = (level - 1) / 9;
+    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * t;
+    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * t;
     return Math.random() * range + base;
   }
 
@@ -574,7 +633,10 @@ class Canvas extends LitElement {
                         : ""}
                     </div>
                     <div class="mole-progress">
-                      <span class="moles-left"
+                      <span
+                        class="moles-left ${this.progressPenalty
+                          ? "penalty-flash"
+                          : ""}"
                         >${this.level_targets[this.level - 1] -
                         this.molesWhacked}</span
                       >
@@ -702,7 +764,7 @@ class Canvas extends LitElement {
     const isBomb = this.bombHoles.has(i);
     const hitData = this.hitEffects[i];
     const isHit = Boolean(this.hitEffects[i]);
-    const isBombHit = isHit && this.hitEffects.bomb;
+    const isBombHit = isHit && hitData.isBomb;
     const isEscaping = this._escapingHoles?.has(i);
     const moleClass = `mole${isActive && !isBomb ? " up" : ""}${isHit && !isBombHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
 
@@ -743,7 +805,6 @@ class Canvas extends LitElement {
                   <span class="speck"></span>
                   <span class="speck"></span>
                 </div>
-
                 <div class="score-float">
                   +${this._hitPoints[i] || POINTS_PER_HIT}
                 </div>
@@ -751,9 +812,17 @@ class Canvas extends LitElement {
             : ""}
           ${isBombHit
             ? html`
-                <div class="bomb-score-float">
-                  -20
+                <div class="dust bomb-dust">
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
                 </div>
+                <div class="bomb-score-float">-20</div>
               `
             : ""}
         </div>
