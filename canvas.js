@@ -2,6 +2,7 @@ import { LitElement, html, css } from "lit";
 import { canvasStyles } from "./canvas-styles.js";
 import "./scoreboard.js";
 import { hammerCursorTemplate } from "./hammer-cursor.js";
+import { SoundManager } from "./sound-manager.js";
 
 var GAME_DURATION = 30;
 var TOTAL_HOLES = 9;
@@ -93,6 +94,17 @@ class Canvas extends LitElement {
     this._hammerOuter = null;
     this._hammerIcon = null;
     this._onPointerMove = (e) => this._updateHammerPosition(e);
+
+    this.sounds = new SoundManager();
+    this.sounds.loadSounds({
+      escape: "./fx/escape.wav",
+      explode: "./fx/explode.wav",
+      hit: "./fx/hit.wav",
+      levelup: "./fx/levelup3.wav",
+      pop: "./fx/pop.wav",
+      countdown: "./fx/countdown.wav",
+      go: "./fx/GO.wav",
+    });
   }
 
   static styles = canvasStyles;
@@ -108,6 +120,14 @@ class Canvas extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._initWebSocket();
+
+    const unlockAll = () => {
+      this.sounds.unlock();
+      window.removeEventListener("pointerdown", unlockAll);
+      window.removeEventListener("keydown", unlockAll);
+    };
+    window.addEventListener("pointerdown", unlockAll);
+    window.addEventListener("keydown", unlockAll);
   }
 
   _initWebSocket() {
@@ -125,6 +145,7 @@ class Canvas extends LitElement {
         if (data.deadzone !== undefined) {
           this.deadzoneAlert = Boolean(data.deadzone);
         }
+        // console.log(performance.now());
 
         // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
         if (data.col !== undefined && data.row !== undefined) {
@@ -206,6 +227,8 @@ class Canvas extends LitElement {
 
     this._tickInterval = setInterval(() => this._tick(), 1000);
     this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
+
+    this.sounds.unlock();
   }
 
   _switchMode() {
@@ -237,6 +260,12 @@ class Canvas extends LitElement {
   _countdownTick() {
     if (this.countdownVal > 0) {
       this.countdownVal -= 1;
+
+      if (this.countdownVal === 0) {
+        this.sounds.play("go");
+      } else {
+        this.sounds.play("countdown");
+      }
     } else {
       clearInterval(this._tickInterval);
       this.countdownVal = -1;
@@ -295,6 +324,7 @@ class Canvas extends LitElement {
           this.bombHoles = nextBombs;
         }
       }
+      this.sounds.play("pop");
     }
 
     const hideDelay = this.getHideDelay(this.level);
@@ -320,6 +350,8 @@ class Canvas extends LitElement {
           this._escapingHoles = this._escapingHoles || new Set();
           this._escapingHoles.add(h);
           this.streak = 0; // combo broken
+
+          this.sounds.play("escape");
 
           setTimeout(() => this._escapingHoles?.delete(h), 400);
         }
@@ -414,6 +446,8 @@ class Canvas extends LitElement {
       this._screenShake();
       this._shakeSidebar();
 
+      this.sounds.play("explode");
+
       // Trigger red flash on the remaining count
       this.progressPenalty = false;
       clearTimeout(this._penaltyTimeout);
@@ -447,6 +481,7 @@ class Canvas extends LitElement {
 
       return;
     }
+    this.sounds.play("hit");
 
     const nextHoles = new Set(this.activeHoles);
     nextHoles.delete(holeIndex);
@@ -519,11 +554,8 @@ class Canvas extends LitElement {
       this.activeHoles = new Set();
 
       this.countdownVal = 3;
+
       this._tickInterval = setInterval(() => {
-        if (this.countdownVal == 0) {
-          this.countdownVal = -1;
-          return;
-        }
         this._countdownTick();
       }, 1000);
     }
@@ -572,6 +604,8 @@ class Canvas extends LitElement {
   levelUp() {
     this.level = this.level + 1;
     this.molesWhacked = 0;
+
+    this.sounds.play("levelup");
 
     if (this._reachedMax()) {
       this._winGame();
