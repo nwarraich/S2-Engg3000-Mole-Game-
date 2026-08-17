@@ -24,11 +24,12 @@ function getMultiplier(streak) {
 }
 
 function getBombChance(level) {
-  if (level <= 1) return 0; // No bombs on level 1!
-  const MIN_CHANCE = 0.05; // 5% at level 2
-  const MAX_CHANCE = 0.45; // 45% at max level
-  const t = (level - 2) / 8;
-  return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * Math.min(1, Math.max(0, t));
+  if (level <= 1) return 0;
+  const MIN_CHANCE = 0.05;
+  const MAX_CHANCE = 0.2;
+
+  const t = Math.min(1, Math.max(0, (level - 2) / 3));
+  return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * Math.pow(t, 1.5);
 }
 
 function formatTime(seconds) {
@@ -68,7 +69,7 @@ class Canvas extends LitElement {
     super();
     this.level = 1;
     this.score = 0;
-    this.level_targets = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    this.level_targets = [10, 15, 25, 35, 45];
     this.molesWhacked = 0;
     this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
@@ -115,6 +116,11 @@ class Canvas extends LitElement {
     this._hammerIcon?.addEventListener("animationend", () => {
       this._hammerIcon.classList.remove("swing");
     });
+  }
+
+  _getLevelProgress(level) {
+    const MAX_LEVEL = this.level_targets.length; // 5
+    return Math.min(1, Math.max(0, (level - 1) / (MAX_LEVEL - 1)));
   }
 
   connectedCallback() {
@@ -570,20 +576,32 @@ class Canvas extends LitElement {
   }
 
   getEscapeChance(level) {
-    const MIN_CHANCE = 0.05; // 5% escape at L1
-    const MAX_CHANCE = 0.45; // 45% escape at L10
-    const t = (level - 1) / 9;
-    return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * t;
+    const MIN_CHANCE = 0.03;
+    const MAX_CHANCE = 0.2;
+    const t = this._getLevelProgress(level);
+
+    return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * Math.pow(t, 2);
   }
 
   getSpawnDelay(level) {
-    const MIN_BASE = 1200; // Slow spawns at L1 (1.2s base)
-    const MAX_BASE = 250; // Rapid spawns at L10
-    const MIN_RANGE = 600;
+    const MIN_BASE = 1000;
+    const MAX_BASE = 400;
+    const MIN_RANGE = 400;
     const MAX_RANGE = 200;
-    const t = (level - 1) / 9;
-    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * t;
-    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * t;
+
+    let factor;
+    if (level === 1) {
+      factor = 0.0;
+    } else if (level === 2) {
+      factor = 0.25;
+    } else {
+      const t = (level - 2) / (this.level_targets.length - 2);
+      factor = 0.25 + 0.75 * t;
+    }
+
+    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * factor;
+    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * factor;
+
     return Math.random() * range + base;
   }
 
@@ -614,17 +632,21 @@ class Canvas extends LitElement {
 
     this.animateLoadBar();
 
-    this.timeLeft = GAME_DURATION;
+    this.timeLeft = GAME_DURATION + 4 * this.level;
   }
 
   getHideDelay(level) {
-    const MIN_BASE = 1800; // Moles linger for 1.8s+ at L1
-    const MAX_BASE = 500; // Duck down quickly at L10
+    const MIN_BASE = 1800;
+    const MAX_BASE = 850;
     const MIN_RANGE = 600;
     const MAX_RANGE = 300;
-    const t = (level - 1) / 9;
-    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * t;
-    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * t;
+
+    const t = this._getLevelProgress(level);
+    const curvedT = Math.pow(t, 1.5);
+
+    const base = MIN_BASE - (MIN_BASE - MAX_BASE) * curvedT;
+    const range = MIN_RANGE - (MIN_RANGE - MAX_RANGE) * curvedT;
+
     return Math.random() * range + base;
   }
 
@@ -754,7 +776,7 @@ class Canvas extends LitElement {
                     <h2>${this.won ? "You Win!" : "Great Harvest!"}</h2>
                     <p class="subtitle">
                       ${this.won
-                        ? "You cleared all 10 levels! Final tally:"
+                        ? `You cleared all ${this.level_targets.length} levels! Final tally:`
                         : html`You bashed ${this.whackedTotal} moles back into
                           their cozy tunnels.`}
                     </p>
