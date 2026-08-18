@@ -153,7 +153,6 @@ class Canvas extends LitElement {
         }
         // console.log(performance.now());
 
-        // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
         if (data.col !== undefined && data.row !== undefined) {
           const holeIndex = (data.row - 1) * 3 + data.col;
 
@@ -164,7 +163,6 @@ class Canvas extends LitElement {
           this._moveHammerToHole(holeIndex);
 
           if (this.playing && this.activeHoles.has(holeIndex)) {
-            // Directly trigger Lit whack function
             this.whack(holeIndex);
           }
         }
