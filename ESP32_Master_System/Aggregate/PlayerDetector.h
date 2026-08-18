@@ -47,7 +47,7 @@ public:
     int getRowFromDistance(float d) {
         if (d > 360.0)      return 0;
 
-        if (d < 10.0)       return -1; // deadzone
+        if (d < 60.0)       return -1; // deadzone
         if (d < 100.0) return 1;
         if (d < 180.0) return 2;
         return 3;                             
