@@ -51,7 +51,7 @@ class Canvas extends LitElement {
     molesWhacked: { type: Number, state: true },
     whackedTotal: { type: Number, state: true },
     timeLeft: { type: Number, state: true },
-    mode2D: { type: Boolean, state: true },
+    mode2D: { type: Boolean, state: false },
     playing: { type: Boolean, state: true },
     nextLevel: { type: Boolean, state: true },
     gameOver: { type: Boolean, state: true },
@@ -73,7 +73,7 @@ class Canvas extends LitElement {
     this.molesWhacked = 0;
     this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
-    this.mode2D = true;
+    
     this.playing = false;
     this.nextLevel = false;
     this.gameOver = false;
@@ -737,13 +737,7 @@ class Canvas extends LitElement {
                   <button class="start-btn" @click=${() => this.startGame()}>
                     <span>Start Whackin'</span>
                   </button>
-
-                  <div class="change-mode" @click=${() => this._switchMode()}>
-                    <span class="mode-2d ${this.mode2D ? "clicked" : ""}">
-                      2D
-                    </span>
-                    <span class="mode-3d ${!this.mode2D ? "clicked" : ""}">
-                      3D
+                    
                     </span>
                   </div>
                 `

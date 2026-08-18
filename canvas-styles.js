@@ -852,16 +852,6 @@ export const canvasStyles = css`
     cursor: pointer;
     font-weight: 500;
   }
-  .mode-2d:hover {
-    background: rgb(58, 58, 58);
-    border-top-left-radius: 5px;
-    border-bottom-left-radius: 5px;
-  }
-  .mode-2d.clicked {
-    background: orange;
-    border-top-left-radius: 5px;
-    border-bottom-left-radius: 5px;
-  }
 
   .mode-3d:hover {
     background: rgb(58, 58, 58);
