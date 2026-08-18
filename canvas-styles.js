@@ -730,7 +730,7 @@ export const canvasStyles = css`
   }
 
   .countdown-overlay {
-    background: color-mix(in srgb, var(--background) 40%, transparent);
+    background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(8px);
   }
 

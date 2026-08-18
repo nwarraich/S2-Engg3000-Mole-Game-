@@ -73,7 +73,8 @@ class Canvas extends LitElement {
     this.molesWhacked = 0;
     this.whackedTotal = 0;
     this.timeLeft = GAME_DURATION;
-    
+
+    this.mode2D = false;
     this.playing = false;
     this.nextLevel = false;
     this.gameOver = false;
@@ -153,6 +154,7 @@ class Canvas extends LitElement {
         }
         // console.log(performance.now());
 
+        // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
         if (data.col !== undefined && data.row !== undefined) {
           const holeIndex = (data.row - 1) * 3 + data.col;
 
@@ -162,9 +164,8 @@ class Canvas extends LitElement {
 
           this._moveHammerToHole(holeIndex);
 
-          if (this.playing && this.activeHoles.has(holeIndex)) {
-            this.whack(holeIndex);
-          }
+          // Directly trigger Lit whack function
+          this.whack(holeIndex);
         }
       } catch (err) {
         console.error("Failed to parse WebSocket message:", err);
@@ -409,11 +410,6 @@ class Canvas extends LitElement {
 
   whack(holeIndex) {
     if (this._reachedMax()) this._winGame();
-
-    // Trigger hammer swing feedback on every reading
-    this._swingHammer();
-
-    // Guard against invalid whacks (empty hole, not playing, paused, etc.)
     if (
       !this.playing ||
       !this.activeHoles.has(holeIndex) ||
@@ -424,23 +420,48 @@ class Canvas extends LitElement {
 
     const isBomb = this.bombHoles.has(holeIndex);
 
+    const holes = this.renderRoot.querySelectorAll(".hole");
+    const targetHole = holes[holeIndex];
+
+    if (targetHole && this._hammerOuter) {
+      // Get rect safely even if hole button is currently rendering transition
+      const rect = targetHole.getBoundingClientRect();
+
+      if (rect.width > 0 && rect.height > 0) {
+        const targetX = rect.left + rect.width / 2;
+        const targetY = rect.top + rect.height / 2;
+
+        this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+        this._showHammer();
+      }
+    }
+
+    this._swingHammer();
+
     // Bomb hit
     if (isBomb) {
       const nextHoles = new Set(this.activeHoles);
       nextHoles.delete(holeIndex);
       this.activeHoles = nextHoles;
 
+      // Bomb penalty
       this.score = Math.max(0, this.score - BOMB_PENALTY);
       this.molesWhacked = Math.max(0, this.molesWhacked - 2);
+
+      // Bomb breaks the combo
       this.streak = 0;
 
+      // Screen shake feedback
       this._screenShake();
       this._shakeSidebar();
+
       this.sounds.play("explode");
 
+      // Trigger red flash on the remaining count
       this.progressPenalty = false;
       clearTimeout(this._penaltyTimeout);
 
+      // Force reflow/state re-render for rapid consecutive hits
       this.updateComplete.then(() => {
         this.progressPenalty = true;
         this._penaltyTimeout = setTimeout(() => {
@@ -466,10 +487,9 @@ class Canvas extends LitElement {
       }, 800);
 
       this._hitTimeouts.add(bombTimer);
+
       return;
     }
-
-    // Mole hit
     this.sounds.play("hit");
 
     const nextHoles = new Set(this.activeHoles);
@@ -484,6 +504,7 @@ class Canvas extends LitElement {
     const points = POINTS_PER_HIT * multiplier;
 
     this.score = this.score + points;
+
     this._hitPoints[holeIndex] = points;
 
     this.updateComplete.then(() => this._pulseCombo());
@@ -493,7 +514,6 @@ class Canvas extends LitElement {
       [holeIndex]: Date.now(),
       points: points,
     };
-
     if (
       this.level <= this.level_targets.length &&
       this.molesWhacked >= this.level_targets[this.level - 1]
@@ -509,6 +529,22 @@ class Canvas extends LitElement {
       delete this._hitPoints[holeIndex];
     }, 800);
     this._hitTimeouts.add(hitTimer);
+  }
+
+  _moveHammerToHole(holeIndex) {
+    const holes = this.renderRoot.querySelectorAll(".hole");
+    const targetHole = holes[holeIndex];
+
+    if (targetHole && this._hammerOuter) {
+      const rect = targetHole.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const targetX = rect.left + rect.width / 2;
+        const targetY = rect.top + rect.height / 2;
+
+        this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+        this._showHammer();
+      }
+    }
   }
 
   _reachedMax() {
@@ -556,22 +592,6 @@ class Canvas extends LitElement {
         .target=${this.level_targets[this.level - 1]}
       ></score-board>
     </div>`;
-  }
-
-  _moveHammerToHole(holeIndex) {
-    const holes = this.renderRoot.querySelectorAll(".hole");
-    const targetHole = holes[holeIndex];
-
-    if (targetHole && this._hammerOuter) {
-      const rect = targetHole.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const targetX = rect.left + rect.width / 2;
-        const targetY = rect.top + rect.height / 2;
-
-        this._hammerOuter.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
-        this._showHammer();
-      }
-    }
   }
 
   getEscapeChance(level) {

@@ -14,12 +14,17 @@ struct TriggerEvent {
     int row; // 1, 2, or 3
     EventType type;
     bool isDeadzone = false;
+    
 };
 
 class PlayerDetector {
 private:
     uint8_t trigPin = 5; 
     uint8_t echoPin = 18;
+
+    uint8_t red = 4;
+    uint8_t yellow = 16;
+    uint8_t green = 17;
 
     unsigned long lastSendTime = 0;
     
@@ -31,6 +36,11 @@ public:
     void setup() {
         pinMode(trigPin, OUTPUT);
         pinMode(echoPin, INPUT);
+
+        // LED pins
+        pinMode(red, OUTPUT);
+        pinMode(yellow, OUTPUT);
+        pinMode(green, OUTPUT);
     }
 
     float measureDistance(uint8_t trig, uint8_t echo) {
@@ -46,11 +56,23 @@ public:
     }
 
     int getRowFromDistance(float d) {
-        if (d > 360.0)      return 0;
+        // Reset all LEDs first so only one turns on at a time
+        digitalWrite(red, LOW);
+        digitalWrite(yellow, LOW);
+        digitalWrite(green, LOW);
+        if (d > 360.0) return 0;
+        if (d < 0) return -2;
 
-        if (d < 10.0)       return -1; // deadzone
-        if (d < 100.0) return 1;
-        if (d < 180.0) return 2;
+        if (d < 60.0) return -1;
+        if (d < 100.0) {
+            digitalWrite(red, HIGH);
+            return 1;
+        }
+        if (d < 200.0) {
+            digitalWrite(yellow, HIGH);
+            return 2;
+        }
+        digitalWrite(green, HIGH);
         return 3;                             
     }
 
@@ -78,7 +100,7 @@ public:
                 return true;
             }
         }
-        // Serial.println(millis());
+        Serial.println(millis());
 
         return false;
     }
