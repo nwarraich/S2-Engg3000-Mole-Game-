@@ -671,12 +671,16 @@ class Canvas extends LitElement {
 
   _dead_zone() {
     if (this.playing && this.deadzoneAlert) {
+      this.sounds.play("alarm");
       return html`
         <div class="deadzone-alarm">
           <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
           <div class="deadzone-icon"></div>
         </div>
       `;
+    }
+    if (this.sounds.isPlaying("alarm")) {
+      this.sounds.stop("alarm");
     }
   }
 

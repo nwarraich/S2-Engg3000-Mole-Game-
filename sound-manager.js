@@ -3,6 +3,8 @@ export class SoundManager {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioContextClass();
     this.buffers = new Map();
+
+    this.activeSources = new Map();
   }
 
   unlock() {
@@ -41,5 +43,18 @@ export class SoundManager {
     gainNode.connect(this.ctx.destination);
 
     source.start(0);
+  }
+
+  stop(name) {
+    const source = this.activeSources.get(name);
+    if (source) {
+      source.stop();
+      source.disconnect();
+      this.activeSources.delete(name);
+    }
+  }
+
+  isPlaying(name) {
+    return this.activeSources.has(name);
   }
 }
