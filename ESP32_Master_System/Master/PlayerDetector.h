@@ -60,7 +60,7 @@ public:
         digitalWrite(red, LOW);
         digitalWrite(yellow, LOW);
         digitalWrite(green, LOW);
-        if (d > 360.0) return 0;
+        //if (d > 360.0) return 0;
         if (d < 0) return -2;
 
         if (d < 60.0) return -1;
@@ -68,12 +68,15 @@ public:
             digitalWrite(red, HIGH);
             return 1;
         }
-        if (d < 200.0) {
+        if (d < 140.0) {
             digitalWrite(yellow, HIGH);
             return 2;
         }
-        digitalWrite(green, HIGH);
-        return 3;                             
+        if (d < 190.0) {
+            digitalWrite(green, HIGH);
+            return 3;
+        }
+        return 0;
     }
 
     bool update(TriggerEvent &event) {

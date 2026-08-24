@@ -45,12 +45,13 @@ public:
     }
 
     int getRowFromDistance(float d) {
-        if (d > 360.0)      return 0;
+        //if (d > 360.0)      return 0;
 
         if (d < 60.0)       return -1; // deadzone
         if (d < 100.0) return 1;
-        if (d < 180.0) return 2;
-        return 3;                             
+        if (d < 140.0) return 2;
+        if (d < 190.0) return 3;
+        return 0;
     }
 
     bool update(TriggerEvent &event) {
