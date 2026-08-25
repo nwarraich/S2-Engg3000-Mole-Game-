@@ -671,6 +671,7 @@ class Canvas extends LitElement {
 
   _dead_zone() {
     if (this.playing && this.deadzoneAlert) {
+      if ((!this.playing && this.gameOver) || this.won) return;
       if (!this.sounds.isPlaying("alarm")) {
         this.sounds.play("alarm", 0.5);
       }
