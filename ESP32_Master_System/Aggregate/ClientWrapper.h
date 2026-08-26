@@ -30,6 +30,8 @@ public:
             Serial.print(".");
         }
 
+        WiFi.setSleep(false);
+
         Serial.println("\n✅ Wi-Fi Connected!");
         Serial.print("Node IP: ");
         Serial.println(WiFi.localIP());

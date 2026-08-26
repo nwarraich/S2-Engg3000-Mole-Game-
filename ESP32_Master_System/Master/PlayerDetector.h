@@ -33,7 +33,7 @@ private:
     float lastDistance = 999.0; // most recent raw reading, for continuous streaming
 
 public:
-    Interval checkInterval = Interval(10); 
+    Interval checkInterval = Interval(60); 
 
     void setup() {
         pinMode(trigPin, OUTPUT);
