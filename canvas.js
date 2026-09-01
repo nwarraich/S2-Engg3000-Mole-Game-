@@ -107,6 +107,14 @@ class Canvas extends LitElement {
       countdown: "./fx/countdown.wav",
       go: "./fx/GO.wav",
     });
+
+    // --- Column arbitration state ---
+    this._columnDistances = { 0: 999, 1: 999, 2: 999 };
+    this._activeColumn = null;
+    this._candidateColumn = null;
+    this._candidateCount = 0;
+    this._COLUMN_SWITCH_FRAMES = 3; // consecutive dist updates before switching
+    this._COLUMN_SWITCH_MARGIN = 15; // cm - new column must be at least this much closer
   }
 
   static styles = canvasStyles;
@@ -152,10 +160,22 @@ class Canvas extends LitElement {
         if (data.deadzone !== undefined) {
           this.deadzoneAlert = Boolean(data.deadzone);
         }
-        // console.log(performance.now());
 
-        // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
+        // Continuous distance stream - feeds the arbitration logic
+        if (data.col !== undefined && data.dist !== undefined) {
+          this._columnDistances[data.col] = data.dist;
+          this._updateActiveColumn();
+        }
+
+        // Whack event - only accept it if it's from the arbitrated active column
         if (data.col !== undefined && data.row !== undefined) {
+          if (data.col !== this._activeColumn) {
+            console.log(
+              `Suppressed hit from col ${data.col} (active col is ${this._activeColumn})`,
+            );
+            return;
+          }
+
           const holeIndex = (data.row - 1) * 3 + data.col;
 
           console.log(
@@ -163,8 +183,6 @@ class Canvas extends LitElement {
           );
 
           this._moveHammerToHole(holeIndex);
-
-          // Directly trigger Lit whack function
           this.whack(holeIndex);
         }
       } catch (err) {
@@ -176,6 +194,48 @@ class Canvas extends LitElement {
       console.warn("WebSocket disconnected. Retrying in 3 seconds...");
       setTimeout(() => this._initWebSocket(), 3000);
     };
+  }
+
+  // Decides which column "owns" the player right now, with hysteresis
+  // so it doesn't flicker when two columns report similar distances.
+  _updateActiveColumn() {
+    const cols = Object.keys(this._columnDistances).map(Number);
+    const closest = cols.reduce((best, c) =>
+      this._columnDistances[c] < this._columnDistances[best] ? c : best,
+    );
+
+    if (this._activeColumn === null) {
+      this._activeColumn = closest;
+      this._candidateColumn = closest;
+      this._candidateCount = this._COLUMN_SWITCH_FRAMES;
+      return;
+    }
+
+    if (closest === this._activeColumn) {
+      // Currently-active column is still closest - reset any pending switch
+      this._candidateColumn = this._activeColumn;
+      this._candidateCount = 0;
+      return;
+    }
+
+    // A different column is momentarily closest - only count it if it's
+    // meaningfully closer, not just noise around a near-tie
+    const activeDist = this._columnDistances[this._activeColumn];
+    const closestDist = this._columnDistances[closest];
+    if (activeDist - closestDist < this._COLUMN_SWITCH_MARGIN) {
+      return; // too close to call, keep current active column
+    }
+
+    if (closest === this._candidateColumn) {
+      this._candidateCount++;
+    } else {
+      this._candidateColumn = closest;
+      this._candidateCount = 1;
+    }
+
+    if (this._candidateCount >= this._COLUMN_SWITCH_FRAMES) {
+      this._activeColumn = closest;
+    }
   }
 
   disconnectedCallback() {

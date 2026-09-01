@@ -9,6 +9,7 @@ enum EventType {
     EVENT_WHACK,
     EVENT_DEADZONE
 };
+// aggregate player detector
 
 struct TriggerEvent {
     int row; // 1, 2, or 3
