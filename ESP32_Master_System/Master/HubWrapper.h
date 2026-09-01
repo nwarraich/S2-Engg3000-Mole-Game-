@@ -10,7 +10,7 @@
 
 static QueueHandle_t g_espNowQueue = nullptr;
 
-static void onEspNowRecv(const uint8_t *mac, const uint8_t *incomingData, int len) {
+static void onEspNowRecv(const esp_now_recv_info_t *info, const uint8_t *incomingData, int len) {
     if (len != sizeof(EspNowMessage)) return;
 
     EspNowMessage msg;
@@ -29,20 +29,20 @@ private:
     WebSocketsServer webSocket;
     uint8_t broadcastAddr[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-    static const uint8_t WIFI_CHANNEL = 1;
+    static const int WIFI_CHANNEL = 1;
 
     // 25ms per slot comfortably covers the worst-case 20ms pulseIn timeout in
     // PlayerDetector::measureDistance() with a small margin, so a column's
     // reading always finishes before the next column's turn starts.
     static const unsigned long SLOT_DURATION_MS = 25;
     Interval slotTimer{SLOT_DURATION_MS};
-    uint8_t currentSlotColumn = 0;
-    uint8_t slotSeq = 0;
+    int currentSlotColumn = 0;
+    int slotSeq = 0;
 
     // For this board's OWN local sensor (the hub is column 1) - tracks
     // whether the current slot has already been acted on, since loop()
     // runs far more often than the slot advances.
-    uint8_t lastHandledSeq = 0;
+    int lastHandledSeq = 0;
     bool haveHandledFirst = false;
 
 public:

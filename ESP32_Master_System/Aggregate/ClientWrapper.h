@@ -13,15 +13,29 @@
 static volatile uint8_t g_slotCol = 255; // 255 = no slot received yet
 static volatile uint8_t g_slotSeq = 0;
 
-static void onEspNowRecvClient(const uint8_t *mac, const uint8_t *incomingData, int len) {
+// --- Link diagnostics: reset every second in ClientWrapper::loop() ---
+static volatile uint32_t g_slotRecvCount = 0; // MSG_SLOT packets actually received
+static volatile uint32_t g_sendOkCount = 0;   // esp_now_send() confirmed delivered
+static volatile uint32_t g_sendFailCount = 0; // esp_now_send() confirmed NOT delivered
+
+static void onEspNowRecvClient(const esp_now_recv_info_t *info, const uint8_t *incomingData, int len) {
     if (len != sizeof(EspNowMessage)) return;
 
     EspNowMessage msg;
     memcpy(&msg, incomingData, sizeof(msg));
     if (msg.magic != 0xA5 || msg.type != MSG_SLOT) return; // ignore other boards' WHACK/DISTANCE/DEADZONE broadcasts
 
+    g_slotRecvCount++;
     g_slotCol = msg.col;
     g_slotSeq = msg.seq;
+}
+
+// Fires asynchronously once the radio knows whether a sent packet was
+// actually acked over the air - esp_now_send() returning ESP_OK only means
+// "accepted into the send queue", not "delivered".
+static void onEspNowSentClient(const wifi_tx_info_t *tx_info, esp_now_send_status_t status) {
+    if (status == ESP_NOW_SEND_SUCCESS) g_sendOkCount++;
+    else g_sendFailCount++;
 }
 
 class ClientWrapper {
@@ -32,10 +46,12 @@ private:
     uint8_t lastHandledSeq = 0;
     bool haveHandledFirst = false;
 
+    unsigned long lastDiagPrint = 0;
+
     void sendMessage(const EspNowMessage &msg) {
         esp_err_t result = esp_now_send(broadcastAddr, (const uint8_t*)&msg, sizeof(msg));
         if (result != ESP_OK) {
-            Serial.println("⚠️  ESP-NOW send failed");
+            Serial.println("⚠️  ESP-NOW send failed (could not queue)");
         }
     }
 
@@ -58,6 +74,7 @@ public:
 
         Serial.println(WiFi.localIP());
         esp_now_register_recv_cb(onEspNowRecvClient);
+        esp_now_register_send_cb(onEspNowSentClient);
 
         esp_now_peer_info_t peerInfo = {};
         memcpy(peerInfo.peer_addr, broadcastAddr, 6);
@@ -73,7 +90,26 @@ public:
         Serial.println("✅ ESP-NOW client ready (send + slot receive)");
     }
 
-    void loop() {}
+    void loop() {
+        // Once-a-second link health printout: how many slot broadcasts we
+        // actually received from the Hub, and how many of our own sends were
+        // confirmed delivered vs. confirmed lost, in the last second.
+        unsigned long now = millis();
+        if (now - lastDiagPrint >= 1000) {
+            lastDiagPrint = now;
+            Serial.print("[diag] slotsRecv=");
+            Serial.print(g_slotRecvCount);
+            Serial.print(" sendOk=");
+            Serial.print(g_sendOkCount);
+            Serial.print(" sendFail=");
+            Serial.print(g_sendFailCount);
+            Serial.print(" lastSlotCol=");
+            Serial.println(g_slotCol);
+            g_slotRecvCount = 0;
+            g_sendOkCount = 0;
+            g_sendFailCount = 0;
+        }
+    }
 
     // Returns true exactly once per slot when it's myColumn's turn to ping.
     bool consumeTurn(uint8_t myColumn) {
