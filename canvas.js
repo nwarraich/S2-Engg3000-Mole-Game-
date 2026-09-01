@@ -154,41 +154,32 @@ class Canvas extends LitElement {
     };
 
     this._ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
+  try {
+    const data = JSON.parse(event.data);
 
-        if (data.deadzone !== undefined) {
-          this.deadzoneAlert = Boolean(data.deadzone);
-        }
+    if (data.deadzone !== undefined) {
+      this.deadzoneAlert = Boolean(data.deadzone);
+    }
 
-        // Continuous distance stream - feeds the arbitration logic
-        if (data.col !== undefined && data.dist !== undefined) {
-          this._columnDistances[data.col] = data.dist;
-          this._updateActiveColumn();
-        }
+    // Continuous distance stream updates active column state
+    if (data.col !== undefined && data.dist !== undefined) {
+      this._columnDistances[data.col] = data.dist;
+      this._updateActiveColumn();
+    }
 
-        // Whack event - only accept it if it's from the arbitrated active column
-        if (data.col !== undefined && data.row !== undefined) {
-          if (data.col !== this._activeColumn) {
-            console.log(
-              `Suppressed hit from col ${data.col} (active col is ${this._activeColumn})`,
-            );
-            return;
-          }
+    // Whack event processing
+    if (data.col !== undefined && data.row !== undefined) {
+      const colIdx = data.col - 1; 
+      const rowIdx = data.row - 1;
+      const holeIndex = rowIdx * 3 + colIdx;
 
-          const holeIndex = (data.row - 1) * 3 + data.col;
-
-          console.log(
-            `⚡ ESP32 Sensor Hit! Col: ${data.col}, Row: ${data.row} -> Hole Index: ${holeIndex}`,
-          );
-
-          this._moveHammerToHole(holeIndex);
-          this.whack(holeIndex);
-        }
-      } catch (err) {
-        console.error("Failed to parse WebSocket message:", err);
-      }
-    };
+      this._moveHammerToHole(holeIndex);
+      this.whack(holeIndex);
+    }
+  } catch (err) {
+    console.error("Failed to parse WebSocket message:", err);
+  }
+};
 
     this._ws.onclose = () => {
       console.warn("WebSocket disconnected. Retrying in 3 seconds...");
