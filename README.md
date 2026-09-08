@@ -28,7 +28,14 @@ The system operates fully offline using a Master-Aggregate topology over local W
 2. Verify sensor pins in `PlayerDetector.h`:
    - **Trig:** `5`
    - **Echo:** `18`
-3. Upload the master `.ino` sketch to the central ESP32 module.
+3. Install the **ESP32Servo** library (Library Manager → search "ESP32Servo", by Kevin Harrington/madhephaestus) - needed for the radar servo sweep in `RadarScanner.h`.
+4. Wire the radar servo + second ultrasonic sensor (Master board only, not the Aggregates):
+   - **Servo signal:** `13`
+   - **Radar Trig:** `27`
+   - **Radar Echo:** `34`
+5. Upload the master `.ino` sketch to the central ESP32 module.
+
+> The radar sensor/servo is a Master-only addition - it sweeps ~15°-165° in front of the wall as a cross-check on top of the 3 fixed lane sensors, and feeds the sweep display at the bottom of the Sensor Map tab. It doesn't drive gameplay triggers itself.
 
 #### 2. Flash the Aggregate Units
 
