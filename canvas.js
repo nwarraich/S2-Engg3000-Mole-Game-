@@ -63,6 +63,10 @@ class Canvas extends LitElement {
     won: { type: Boolean, state: true },
     deadzoneAlert: { type: Boolean, state: true },
     progressPenalty: { type: Boolean, state: true },
+
+    sensorStatus: { type: Array, state: true },
+    preGameCheck: { type: Boolean, state: true },
+    countdownMode: { type: String, state: true },
   };
 
   constructor() {
@@ -87,6 +91,14 @@ class Canvas extends LitElement {
 
     this.progressPenalty = false;
     this._penaltyTimeout = null;
+
+    this.sensorStatus = [false, false, false];
+    this.preGameCheck = false;
+    this.countdownMode = null;
+    this._readyPauseStarted = false;
+    this._lastSeen = [0, 0, 0];
+    this._sensorCheckInterval = null;
+    this._SENSOR_TIMEOUT_MS = 2000;
 
     this._tickInterval = null;
     this._spawnTimeout = null;
@@ -149,6 +161,10 @@ class Canvas extends LitElement {
       try {
         const data = JSON.parse(event.data);
 
+        if (data.col !== undefined) {
+          this._lastSeen[data.col] = Date.now();
+        }
+
         if (data.deadzone !== undefined) {
           this.deadzoneAlert = Boolean(data.deadzone);
         }
@@ -176,6 +192,63 @@ class Canvas extends LitElement {
       console.warn("WebSocket disconnected. Retrying in 3 seconds...");
       setTimeout(() => this._initWebSocket(), 3000);
     };
+  }
+
+  _beginPreGameCheck() {
+    this.preGameCheck = true;
+    this.sensorStatus = [false, false, false];
+    this.countdownVal = -1;
+    this._readyPauseStarted = false;
+
+    clearInterval(this._sensorCheckInterval);
+    this._sensorCheckInterval = setInterval(
+      () => this._pollSensorStatus(),
+      200,
+    );
+  }
+
+  _pollSensorStatus() {
+    const now = Date.now();
+    const status = [0, 1, 2].map(
+      (col) => now - this._lastSeen[col] < this._SENSOR_TIMEOUT_MS,
+    );
+    this.sensorStatus = status;
+
+    // TODO: revert to status.every(Boolean) once all 3 sensors arrive
+    // Testing with 2 sensors right now -> slice(0, 2)
+    // Testing with 1 sensor -> slice(0, 1)
+    const allReady = status.slice(0, 2).every(Boolean);
+    if (
+      allReady &&
+      this.preGameCheck &&
+      this.countdownVal === -1 &&
+      !this._readyPauseStarted
+    ) {
+      this._readyPauseStarted = true;
+      clearInterval(this._sensorCheckInterval);
+
+      setTimeout(() => {
+        if (!this.preGameCheck) return;
+        this.countdownMode = "pregame";
+        this.countdownVal = 3;
+        clearInterval(this._tickInterval);
+        this._tickInterval = setInterval(() => this._countdownTick(), 1000);
+      }, 2000);
+    }
+
+    if (!allReady && this.countdownMode === "pregame") {
+      this.countdownVal = -1;
+      this.countdownMode = null;
+    }
+  }
+
+  _cancelPreGameCheck() {
+    this.preGameCheck = false;
+    this._readyPauseStarted = false;
+    clearInterval(this._sensorCheckInterval);
+    clearInterval(this._tickInterval);
+    this.countdownVal = -1;
+    this.countdownMode = null;
   }
 
   disconnectedCallback() {
@@ -275,13 +348,25 @@ class Canvas extends LitElement {
       } else {
         this.sounds.play("countdown");
       }
-    } else {
-      clearInterval(this._tickInterval);
-      this.countdownVal = -1;
-
-      this._tickInterval = setInterval(() => this._tick(), 1000);
-      this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
+      return;
     }
+
+    clearInterval(this._tickInterval);
+
+    if (this.countdownMode === "pregame") {
+      setTimeout(() => {
+        this.countdownVal = -1;
+        this.preGameCheck = false;
+        clearInterval(this._sensorCheckInterval);
+        this.countdownMode = null;
+        this.startGame();
+      }, 500);
+      return;
+    }
+
+    this.countdownVal = -1;
+    this._tickInterval = setInterval(() => this._tick(), 1000);
+    this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
   }
 
   _tick() {
@@ -761,7 +846,10 @@ class Canvas extends LitElement {
           <footer class="controls">
             ${!this.playing && !this.gameOver
               ? html`
-                  <button class="start-btn" @click=${() => this.startGame()}>
+                  <button
+                    class="start-btn"
+                    @click=${() => this._beginPreGameCheck()}
+                  >
                     <span>Start Whackin'</span>
                   </button>
                     
@@ -807,6 +895,41 @@ class Canvas extends LitElement {
                     <div class="dot faded"></div>
                     <button class="play-again" @click=${() => this.menu()}>
                       Menu
+                    </button>
+                  </div>
+                </div>
+              `
+            : ""}
+          ${this.preGameCheck && this.countdownVal < 0
+            ? html`
+                <div class="overlay">
+                  <div class="overlay-card">
+                    <h2>Checking Sensors...</h2>
+                    <div class="sensor-lights">
+                      ${[0, 1, 2].map(
+                        (col) => html`
+                          <div
+                            class="sensor-light ${this.sensorStatus[col]
+                              ? "online"
+                              : "offline"}"
+                          >
+                            <span class="dot"></span>
+                            Sensor ${col + 1}
+                          </div>
+                        `,
+                      )}
+                    </div>
+                    <p class="subtitle">
+                      <!-- TODO: revert to .every(Boolean) once all 3 sensors arrive -->
+                      ${this.sensorStatus.slice(0, 2).every(Boolean)
+                        ? "All sensors online — starting..."
+                        : "Waiting for all sensors to connect..."}
+                    </p>
+                    <button
+                      class="play-again"
+                      @click=${() => this._cancelPreGameCheck()}
+                    >
+                      Cancel
                     </button>
                   </div>
                 </div>

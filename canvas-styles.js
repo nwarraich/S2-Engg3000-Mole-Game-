@@ -538,6 +538,47 @@ export const canvasStyles = css`
     opacity: 0.9;
   }
 
+  /* ---------- Sensor check ---------- */
+
+  .sensor-lights {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 8px 0 24px;
+  }
+
+  .sensor-light {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .sensor-light .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: color-mix(in srgb, #ff2a2a 70%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, #ff2a2a 60%, transparent);
+    transition:
+      background 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .sensor-light.online .dot {
+    background: #00dfd8;
+    box-shadow: 0 0 12px rgba(0, 223, 216, 0.7);
+  }
+
+  .sensor-light.offline .dot {
+    animation: pulse-deadzone 0.9s infinite alternate ease-in-out;
+  }
+
   /* ---------- Ambient background blobs ---------- */
 
   .bg-blobs {
