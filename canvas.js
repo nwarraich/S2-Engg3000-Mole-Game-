@@ -53,6 +53,7 @@ class Canvas extends LitElement {
     timeLeft: { type: Number, state: true },
     mode2D: { type: Boolean, state: false },
     playing: { type: Boolean, state: true },
+    pausedGame: { type: Boolean, state: true },
     nextLevel: { type: Boolean, state: true },
     gameOver: { type: Boolean, state: true },
     activeHoles: { type: Object, state: true },
@@ -63,6 +64,8 @@ class Canvas extends LitElement {
     won: { type: Boolean, state: true },
     deadzoneAlert: { type: Boolean, state: true },
     progressPenalty: { type: Boolean, state: true },
+    isSettingsOpen: { type: Boolean, state: true },
+    isMuted: { type: Boolean, state: true },
   };
 
   constructor() {
@@ -76,6 +79,7 @@ class Canvas extends LitElement {
 
     this.mode2D = false;
     this.playing = false;
+    this.pausedGame = false;
     this.nextLevel = false;
     this.gameOver = false;
     this.activeHoles = new Set();
@@ -84,6 +88,8 @@ class Canvas extends LitElement {
     this._hitPoints = {};
     this.countdownVal = -1;
     this.deadzoneAlert = false;
+    this.isSettingsOpen = false;
+    this.isMuted = false;
 
     this.progressPenalty = false;
     this._penaltyTimeout = null;
@@ -240,6 +246,15 @@ class Canvas extends LitElement {
     this.sounds.unlock();
   }
 
+  pauseGame() {
+    this.pausedGame = !this.pausedGame;
+
+    if (!this.pausedGame) {
+      const nextSpawnDelay = this.getSpawnDelay(this.level);
+      this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
+    }
+  }
+
   _switchMode() {
     this.mode2D = !this.mode2D;
     this.dispatchEvent(
@@ -264,6 +279,7 @@ class Canvas extends LitElement {
     this.hitEffects = {};
     this.molesWhacked = 0;
     this.whackedTotal = 0;
+    this.pausedGame = false;
   }
 
   _countdownTick() {
@@ -285,6 +301,7 @@ class Canvas extends LitElement {
   }
 
   _tick() {
+    if (this.pausedGame) return;
     const next = this.timeLeft - 1;
     if (next <= 0) {
       this.timeLeft = 0;
@@ -300,6 +317,7 @@ class Canvas extends LitElement {
     this.bombHoles = new Set();
     this.hitEffects = {};
     this.gameOver = true;
+    this.pausedGame = false;
     this.streak = 0;
     this._clearAllTimers();
   }
@@ -311,12 +329,13 @@ class Canvas extends LitElement {
     this.hitEffects = {};
     this.won = true;
     this.gameOver = true;
+    this.pausedGame = false;
     this.streak = 0;
     this._clearAllTimers();
   }
 
   _spawnMole() {
-    if (!this.playing || this.nextLevel) return;
+    if (!this.playing || this.nextLevel || this.pausedGame) return;
 
     if (this.activeHoles.size < TOTAL_HOLES) {
       const inactive = HOLE_INDICES.filter((i) => !this.activeHoles.has(i));
@@ -414,7 +433,8 @@ class Canvas extends LitElement {
       !this.playing ||
       !this.activeHoles.has(holeIndex) ||
       this.nextLevel ||
-      this.countdownVal >= 0
+      this.countdownVal >= 0 ||
+      this.pausedGame
     )
       return;
 
@@ -687,6 +707,85 @@ class Canvas extends LitElement {
     }
   }
 
+  _toggleSettingsView() {
+    this.isSettingsOpen = !this.isSettingsOpen;
+  }
+
+  _toggleSound() {
+    this.isMuted = !this.isMuted;
+    this.sounds.setVolume(this.isMuted ? 0 : 1);
+  }
+
+  _controlsSideBar() {
+    return html`<div
+      class="controls-sidebar ${this.isSettingsOpen ? "open" : "closed"}"
+    >
+      ${this.isSettingsOpen
+        ? html`<button
+            class="collapse-settings-btn"
+            @click=${() => this._toggleSettingsView()}
+          ></button>`
+        : ""}
+      <div class="side-pane-view">
+        ${this.isSettingsOpen ? html`<sensor-map></sensor-map>` : ""}
+      </div>
+      <div class="controls-buttons">
+        <div class="controls-column">
+          ${!this.playing && !this.gameOver
+            ? html`
+                <button class="settings-btn" @click=${() => this.startGame()}>
+                  <span>Play!</span>
+                </button>
+              `
+            : ""}
+          ${this.playing && !this.gameOver
+            ? html`
+                <button class="settings-btn" @click=${() => this.pauseGame()}>
+                  <span class="${!this.pausedGame ? "pause" : "play"}"></span>
+                </button>
+                <button class="settings-btn" @click=${() => this.menu()}>
+                  <span>Stop</span>
+                </button>
+              `
+            : ""}
+        </div>
+
+        <div class="game-controls">
+          ${!this.isSettingsOpen
+            ? html`<button
+                class="settings-sidebar-btn"
+                @click=${() => this._toggleSettingsView()}
+              ></button>`
+            : ""}
+          <button
+            class="sound-btn ${this.isMuted ? "off" : "on"}"
+            @click=${() => this._toggleSound()}
+          ></button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  _footer() {
+    return html`${this.playing
+      ? html`
+          <div class="hint">
+            <div class="dot pulse"></div>
+            <p>Whack the moles before they hide!</p>
+            <div class="dot pulse"></div>
+          </div>
+        `
+      : !this.playing && !this.gameOver
+        ? html`
+            <div class="hint">
+              <div class="dot faded"></div>
+              <p>The friendliest moles in the neighborhood.</p>
+              <div class="dot faded"></div>
+            </div>
+          `
+        : ""}`;
+  }
+
   render() {
     return html`
       <div class="shell-container">
@@ -747,6 +846,7 @@ class Canvas extends LitElement {
             <div class="blob blob-a"></div>
             <div class="blob blob-b"></div>
 
+            <!--
             <div class="decor decor-tree-1"></div>
             <div class="decor decor-tree-2"></div>
             <div class="decor decor-tree-3"></div>
@@ -754,41 +854,10 @@ class Canvas extends LitElement {
             <div class="decor decor-bush-2"></div>
             <div class="decor decor-bush-3"></div>
             <div class="decor decor-bush-4"></div>
+            -->
           </main>
 
-          ${hammerCursorTemplate()}
-
-          <footer class="controls">
-            ${!this.playing && !this.gameOver
-              ? html`
-                  <button class="start-btn" @click=${() => this.startGame()}>
-                    <span>Start Whackin'</span>
-                  </button>
-                    
-                    </span>
-                  </div>
-                `
-              : ""}
-            ${this.playing
-              ? html`
-                  <div class="hint">
-                    <div class="dot pulse"></div>
-                    <p>Whack the moles before they hide!</p>
-                    <div class="dot pulse"></div>
-                  </div>
-                `
-              : ""}
-            ${!this.playing && !this.gameOver
-              ? html`
-                  <div class="hint">
-                    <div class="dot faded"></div>
-                    <p>The friendliest moles in the neighborhood.</p>
-                    <div class="dot faded"></div>
-                  </div>
-                `
-              : ""}
-          </footer>
-
+          ${hammerCursorTemplate()} ${this._footer()}
           ${this.gameOver
             ? html`
                 <div class="overlay">
@@ -831,6 +900,7 @@ class Canvas extends LitElement {
             <div class="bg-blob-2"></div>
           </div>
         </div>
+        ${this._controlsSideBar()}
       </div>
     `;
   }

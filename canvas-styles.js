@@ -123,18 +123,19 @@ export const canvasStyles = css`
     position: relative;
     margin-top: 48px;
 
+    background: red;
     width: 100%;
-    max-width: 28rem;
+    max-width: 30rem;
     border-radius: 2.5rem;
-    background: var(--game-board);
-    box-shadow: var(--shadow-board);
-    outline: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
+    // background: var(--game-board);
+    // box-shadow: var(--shadow-board);
     padding: 24px;
     box-sizing: border-box;
     cursor: none;
 
     // background: rgb(16, 160, 16);
-    background: url("media/grass.png");
+    // background: url("media/grass.png");
+    background: none;
 
     overflow: hidden;
   }
@@ -408,17 +409,165 @@ export const canvasStyles = css`
 
   /* ---------- Footer / controls ---------- */
 
-  .controls {
-    margin-top: 48px;
-    display: flex;
-    width: 100%;
-    max-width: 28rem;
-    flex-direction: column;
-    align-items: center;
-    gap: 24px;
+  .settings-sidebar-btn {
+    border: none;
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    background: none;
+    color: white;
+    width: 50px;
+    height: 50px;
+    align-self: center;
+    justify-content: start;
+
+    background-image: url("./media/cogwheel.png");
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center center;
+    width: 40px;
+    height: 40px;
+
+    transition: transform 0.6s ease-in-out;
+  }
+  .settings-sidebar-btn:hover {
+    transform: rotate(360deg);
+  }
+  .settings-sidebar-btn.button {
+    background: white;
+  }
+  .settings-sidebar-btn.active {
+    background: gray;
+
+    transition: transform 0.2s ease;
+  }
+  .settings-sidebar-btn.active:active {
+    background: gray;
+
+    transform: rotate(45deg) scale(0.92);
   }
 
-  .start-btn {
+  .side-pane-view {
+    width: fit-content;
+  }
+
+  .controls-sidebar.open {
+    position: absolute;
+    right: 0;
+    width: 25%;
+    height: 45rem;
+    border-radius: 20px;
+    padding: 0px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+
+    animation: settings-panel-open 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .controls-sidebar.closed {
+    position: absolute;
+    right: 20px;
+    width: 15%;
+    height: 120px;
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    background: rgba(0, 0, 0, 0.2);
+    // background: none;
+
+    animation: settings-panel-close 0.25s ease-in both;
+  }
+  .controls-buttons {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .play {
+    background-image: url("./media/play.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    width: 30px;
+    height: 30px;
+    z-index: 1000;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .pause {
+    background-image: url("./media/pause.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    width: 30px;
+    height: 30px;
+    z-index: 1000;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .game-controls {
+    display: flex;
+    margin: 0 auto;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+  }
+  .sound-btn {
+    border: none;
+    border-radius: 20px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-color: transparent;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    flex: none;
+  }
+  .sound-btn.on {
+    background-image: url("./media/soundOn.jpg");
+  }
+  .sound-btn.off {
+    background-image: url("./media/soundOff2.jpg");
+  }
+  .collapse-settings-btn {
+    background: rgba(0, 0, 0, 0.1);
+    width: 50px;
+    height: 10px;
+    display: flex;
+    margin: 0 auto;
+    border-radius: 20px;
+    border-bottom: rgba(0, 0, 0, 0.1);
+
+    background-image: url("./media/chevron-down.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+
+    box-shadow: 0 25px 50px 6px white;
+  }
+  .collapse-settings-btn:hover {
+    transform: translateY(-2px); /* Shift down and hold */
+    transition: transform 0.2s ease-out;
+  }
+  .settings-btn {
+    width: fit-content;
+    height: 50px;
     position: relative;
     overflow: hidden;
     border-radius: 999px;
@@ -433,11 +582,16 @@ export const canvasStyles = css`
       transform 0.15s ease,
       box-shadow 0.15s ease;
   }
-  .start-btn:active {
+  .controls-column {
+    display: grid;
+    grid-template-columns: 0fr 0fr;
+    gap: 8px;
+  }
+  .settings-btn:active {
     transform: translateY(8px);
     box-shadow: none;
   }
-  .start-btn span {
+  .settings-btn span {
     font-size: 18px;
     text-transform: uppercase;
     letter-spacing: 0.15em;
@@ -726,6 +880,29 @@ export const canvasStyles = css`
     }
     80% {
       transform: translate(calc(-224px - 24px - 100%), -49%) scale(0.98);
+    }
+  }
+
+  @keyframes settings-panel-open {
+    0% {
+      transform: scaleY(1.15);
+      opacity: 0;
+    }
+    100% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes settings-panel-close {
+    0% {
+      transform: scaleY(1.2);
+    }
+    60% {
+      transform: scaleY(0.92);
+    }
+    100% {
+      transform: scaleY(1);
     }
   }
 
