@@ -56,6 +56,7 @@ class Main extends LitElement {
 
   render() {
     return html`
+      <!--
       <div class="tab-bar">
         <button
           class="${this.activeTab === "game" ? "active" : ""}"
@@ -70,6 +71,7 @@ class Main extends LitElement {
           Sensor Map
         </button>
       </div>
+      -->
 
       ${this.activeTab === "game"
         ? html`<canvas-frame></canvas-frame>`

@@ -44,52 +44,51 @@ class SensorMap extends LitElement {
     :host {
       display: block;
       font-family: var(--font-sans);
+      display: flex;
+      justify-content: center;
+      margin: 0 auto;
+      align-items: center;
+      text-align: center;
     }
 
     .shell-container {
       position: relative;
       display: flex;
       flex-direction: row;
-      min-height: 100vh;
-      width: 100vw;
+      width: fit-content;
+      padding: 0px;
       justify-content: center;
       align-items: center;
-      background: var(--background);
       box-sizing: border-box;
     }
 
     .shell-inner {
-      max-width: 1000px;
+      width: 100%;
       display: flex;
+      margin: 0 auto;
+      padding: 0px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
       box-sizing: border-box;
-      width: 100%;
-    }
-
-    h2 {
-      margin: 0 0 16px 0;
-      color: var(--foreground);
-      width: 100%;
-      max-width: 28rem;
     }
 
     .status-row {
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 6px;
+      margin: 0 auto;
+      margin-bottom: 10px;
+      justify-content: center;
       flex-wrap: wrap;
       width: 100%;
-      max-width: 28rem;
+      max-width: 350px;
     }
 
     .status-pill {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 2px;
+      padding: 2px 12px;
       border-radius: 999px;
       background: var(--card);
       border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
@@ -133,11 +132,11 @@ class SensorMap extends LitElement {
       position: relative;
       width: 100%;
       max-width: 28rem;
-      border-radius: 2.5rem;
+      border-radius: 20px;
       background: var(--game-board);
       box-shadow: var(--shadow-board);
       outline: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
-      padding: 24px;
+      padding: 14px;
       box-sizing: border-box;
     }
 
@@ -230,7 +229,9 @@ class SensorMap extends LitElement {
       background: #ff3b3b;
       box-shadow: 0 0 14px #ff3b3b;
       transform: translate(-50%, -50%);
-      transition: left 0.06s linear, top 0.06s linear;
+      transition:
+        left 0.06s linear,
+        top 0.06s linear;
       pointer-events: none;
       z-index: 5;
     }
@@ -242,8 +243,12 @@ class SensorMap extends LitElement {
     }
 
     @keyframes pulse {
-      from { transform: translate(-50%, -50%) scale(1); }
-      to { transform: translate(-50%, -50%) scale(1.3); }
+      from {
+        transform: translate(-50%, -50%) scale(1);
+      }
+      to {
+        transform: translate(-50%, -50%) scale(1.3);
+      }
     }
   `;
 
@@ -333,10 +338,12 @@ class SensorMap extends LitElement {
     return html`
       <div class="shell-container">
         <div class="shell-inner">
-          <h2>Sensor Map &amp; Calibration</h2>
+          <h3>Sensor Map &amp; Calibration</h3>
 
           ${this.deadzone
-            ? html`<div class="deadzone-banner">⚠ Player in dead-zone (&lt; ${ALARM_THRESHOLD_CM}cm)</div>`
+            ? html`<div class="deadzone-banner">
+                ⚠ Player in dead-zone (&lt; ${ALARM_THRESHOLD_CM}cm)
+              </div>`
             : null}
 
           <div class="status-row">
@@ -348,7 +355,9 @@ class SensorMap extends LitElement {
               (col) => html`
                 <div class="status-pill">
                   <span
-                    class="dot ${this._isColumnActive(col) ? "online" : "offline"}"
+                    class="dot ${this._isColumnActive(col)
+                      ? "online"
+                      : "offline"}"
                   ></span>
                   Lane ${col}
                   ${this._isColumnActive(col)
@@ -362,15 +371,24 @@ class SensorMap extends LitElement {
           <div class="board-wrap">
             <div class="legend">
               <div class="legend-item">
-                <span class="legend-swatch" style="background:${ZONE_COLORS[1]}"></span>
+                <span
+                  class="legend-swatch"
+                  style="background:${ZONE_COLORS[1]}"
+                ></span>
                 Zone 1 (60-100cm)
               </div>
               <div class="legend-item">
-                <span class="legend-swatch" style="background:${ZONE_COLORS[2]}"></span>
+                <span
+                  class="legend-swatch"
+                  style="background:${ZONE_COLORS[2]}"
+                ></span>
                 Zone 2 (100-140cm)
               </div>
               <div class="legend-item">
-                <span class="legend-swatch" style="background:${ZONE_COLORS[3]}"></span>
+                <span
+                  class="legend-swatch"
+                  style="background:${ZONE_COLORS[3]}"
+                ></span>
                 Zone 3 (140-190cm)
               </div>
             </div>
@@ -386,7 +404,9 @@ class SensorMap extends LitElement {
 
               <div class="matrix-wrapper">
                 <div class="col-headers">
-                  ${COLUMNS.map((col) => html`<div class="col-header">Lane ${col}</div>`)}
+                  ${COLUMNS.map(
+                    (col) => html`<div class="col-header">Lane ${col}</div>`,
+                  )}
                 </div>
 
                 <div class="matrix">
