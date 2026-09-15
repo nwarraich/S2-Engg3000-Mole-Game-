@@ -726,14 +726,14 @@ class Canvas extends LitElement {
             @click=${() => this._toggleSettingsView()}
           ></button>`
         : ""}
-      <div class="side-pane-view">
-        ${this.isSettingsOpen ? html`<sensor-map></sensor-map>` : ""}
-      </div>
+      ${this.isSettingsOpen
+        ? html`<div class="side-pane-view"><sensor-map></sensor-map></div>`
+        : ""}
       <div class="controls-buttons">
         <div class="controls-column">
           ${!this.playing && !this.gameOver
             ? html`
-                <button class="settings-btn" @click=${() => this.startGame()}>
+                <button class="start-btn" @click=${() => this.startGame()}>
                   <span>Play!</span>
                 </button>
               `
@@ -744,7 +744,7 @@ class Canvas extends LitElement {
                   <span class="${!this.pausedGame ? "pause" : "play"}"></span>
                 </button>
                 <button class="settings-btn" @click=${() => this.menu()}>
-                  <span>Stop</span>
+                  <span class="stop"></span>
                 </button>
               `
             : ""}
@@ -789,11 +789,19 @@ class Canvas extends LitElement {
   render() {
     return html`
       <div class="shell-container">
+        <!--
+          The progress sidebar is now rendered as a direct flex sibling
+          of .game-shell (rather than nested inside it) so its CSS can
+          simply size it as a normal flex item instead of absolutely
+          positioning it with a magic-number offset. That's what used to
+          make it drift over the board / controls on some viewports.
+        -->
+        ${this.playing ? this.loadBar() : ""}
+
         <div class="game-shell">
           ${this._dead_zone()}
           ${this.playing
             ? html`
-                ${this.loadBar()}
                 <header class="stats">
                   <div class="stat-block left">
                     <span class="stat-label">Current Score</span>

@@ -49,7 +49,6 @@
   height: 100vh;
   margin: 0 auto;
   background-size: 100%;
-  filter: blur(20px);
 }
 
 /* Optional dark theme — toggle by adding class="dark" to <html> */
