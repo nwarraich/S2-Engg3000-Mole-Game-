@@ -548,7 +548,7 @@ export const canvasStyles = css`
     background-position: center center;
     width: 30px;
     height: 30px;
-    z-index: 1000;
+
     position: absolute;
     top: 50%;
     left: 50%;
@@ -561,7 +561,7 @@ export const canvasStyles = css`
     background-position: center center;
     width: 30px;
     height: 30px;
-    z-index: 1000;
+
     position: absolute;
     top: 50%;
     left: 50%;
@@ -576,7 +576,6 @@ export const canvasStyles = css`
     width: 25px;
     height: 25px;
     border-radius: 5px;
-    z-index: 1000;
     position: absolute;
     top: 50%;
     left: 50%;
@@ -723,7 +722,7 @@ export const canvasStyles = css`
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: 1002;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1000,6 +999,7 @@ export const canvasStyles = css`
   .countdown-overlay {
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(8px);
+    z-index: 1000;
   }
 
   .countdown-number {
@@ -1008,11 +1008,13 @@ export const canvasStyles = css`
     color: var(--primary);
     text-shadow: 0 0 30px color-mix(in srgb, var(--primary) 50%, transparent);
     animation: count-boom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4;
+    z-index: 1001;
   }
 
   .countdown-number.go {
     color: #00dfd8;
     text-shadow: 0 0 40px rgba(0, 223, 216, 0.6);
+    z-index: 1001;
   }
 
   @keyframes count-boom {
