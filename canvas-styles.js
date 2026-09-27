@@ -49,6 +49,7 @@ export const canvasStyles = css`
     box-sizing: border-box;
     overflow: hidden;
     background: var(--background);
+    cursor: none;
   }
 
   /* The level badge + vertical progress bar are absolutely positioned so
@@ -123,6 +124,19 @@ export const canvasStyles = css`
     line-height: 1;
     letter-spacing: 0.2em;
     color: var(--muted);
+  }
+
+  .stat-label .best {
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+    transition:
+      color 0.3s ease,
+      opacity 0.3s ease;
+  }
+  .stat-label .best.beaten {
+    opacity: 1;
+    color: #ffd900;
   }
 
   .stat-value {
@@ -395,7 +409,7 @@ export const canvasStyles = css`
     width: 0;
     height: 0;
     pointer-events: none;
-    z-index: 999;
+    z-index: 2001;
     will-change: transform;
   }
 
@@ -490,6 +504,10 @@ export const canvasStyles = css`
      in-flow bottom row that reserves its own space, so the board and hint
      never render underneath it. */
   .controls-sidebar {
+    /* Above every overlay (pause, countdown, game over) so the controls and
+       settings stay usable no matter what is showing. */
+    position: relative;
+    z-index: 2000;
     order: 3;
     width: fit-content;
     max-width: 480px;
@@ -529,9 +547,9 @@ export const canvasStyles = css`
       0 25px 50px -12px rgba(0, 0, 0, 0.45);
     transform-origin: center;
     animation: settings-panel-open 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    /* Above the level bar (z-index 100 desktop / 200 mobile) so nothing pokes
-       through the panel or its dim backdrop while it is open. */
-    z-index: 300;
+    /* Above the level bar and every overlay so nothing pokes through the
+       panel or its dim backdrop while it is open. */
+    z-index: 2000;
   }
 
   .controls-buttons {
@@ -759,10 +777,21 @@ export const canvasStyles = css`
     color: var(--muted-foreground);
   }
   .final-score {
-    margin-bottom: 32px;
+    margin-bottom: 8px;
     font-size: 3rem;
     font-weight: 900;
     color: var(--primary);
+  }
+  .final-best {
+    margin: 0 0 24px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .final-best.new {
+    color: #ffd900;
   }
   .play-again {
     width: 100%;
@@ -996,6 +1025,23 @@ export const canvasStyles = css`
     }
   }
 
+  .paused-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-shadow: 0 0 30px color-mix(in srgb, var(--primary) 50%, transparent);
+  }
+
   .countdown-overlay {
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(8px);
@@ -1113,9 +1159,9 @@ export const canvasStyles = css`
       max-height: 85vh;
       overflow-y: auto;
       border-radius: 20px 20px 0 0;
-      /* Must stay above the level bar (z-index 200 on mobile), same as the
-         desktop panel — otherwise the bar pokes through the sheet. */
-      z-index: 300;
+      /* Must stay above the level bar (z-index 200 on mobile) and every
+         overlay, same as the desktop panel. */
+      z-index: 2000;
     }
     .controls-buttons {
       flex-direction: row;
