@@ -38,7 +38,7 @@
 class LaneArbiter {
 private:
     static constexpr float DEPTH_MIN_CM = 60.0f;
-    static constexpr float DEPTH_MAX_CM = 190.0f;
+    static constexpr float DEPTH_MAX_CM = 200.0f;
     static constexpr float NO_ECHO_CM = 999.0f;
 
     // How long the locked lane can go completely silent (no distance

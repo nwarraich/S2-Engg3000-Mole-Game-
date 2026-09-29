@@ -56,13 +56,29 @@ void loop() {
         hub.broadcastDistance(MY_COLUMN, detector.getLastDistance());
     }
 
-    // Sweep step for the radar cross-check display. Independent of the
-    // slot schedule above - this is the Hub's own second sensor, so it
-    // never has to wait its turn.
-    int radarAngle;
-    float radarDistance;
-    if (radar.update(radarAngle, radarDistance)) {
-        hub.broadcastRadar(radarAngle, radarDistance);
+    // Sweep step for the radar cross-check display. This USED to run on
+    // its own independent ~20ms timer, completely uncoupled from the slot
+    // schedule above - which sounded harmless ("it's the Hub's own second
+    // sensor, it doesn't need to wait its turn") but wasn't: the radar
+    // sensor sits right next to the Hub's own lane-1 sensor on the same
+    // enclosure, and ultrasonic pulses don't respect which pins they're
+    // wired to - they travel through the air. Whenever the radar's ping
+    // happened to land at nearly the same instant as lane 1's (or, less
+    // often, an Aggregate's), the two echoes could cross-talk, which
+    // showed up as lane 1's reading randomly jumping between "no echo"
+    // and bogus distances even with nobody on the field. The radar now
+    // gets its own dedicated slot in the same round-robin as the 3 lanes
+    // (see HubWrapper::consumeRadarTurn()), so only one ultrasonic sensor
+    // on the whole rig is ever pinging at a time. Trade-off: the radar
+    // now only gets a turn once every 4 slots (~100ms) instead of every
+    // ~20ms, so a full sweep pass takes a few seconds instead of well
+    // under one - noticeably slower, but the readings are now real.
+    if (hub.consumeRadarTurn()) {
+        int radarAngle;
+        float radarDistance;
+        if (radar.update(radarAngle, radarDistance)) {
+            hub.broadcastRadar(radarAngle, radarDistance);
+        }
     }
 }
 /*#include "HubWrapper.h"

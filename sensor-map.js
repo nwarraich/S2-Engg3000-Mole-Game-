@@ -5,7 +5,7 @@ const ACTIVE_TIMEOUT_MS = 2500; // no heartbeat within this window = offline
 
 // Fine-grained matrix range/resolution
 const MIN_CM = 60;
-const MAX_CM = 190;
+const MAX_CM = 200;
 const BIN_SIZE_CM = 10;
 const ROWS = Math.ceil((MAX_CM - MIN_CM) / BIN_SIZE_CM);
 
@@ -383,6 +383,11 @@ class SensorMap extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // Guards the reconnect loop below against this exact component instance
+    // outliving its own disconnectedCallback() - see the note there for why
+    // that used to leak a live WebSocket to the ESP32 every time the user
+    // switched tabs.
+    this._destroyed = false;
     this._initWebSocket();
     // 100ms (not 200) so the radar sweep line and fading blips read as a
     // smooth animation rather than a stepped one.
@@ -391,11 +396,17 @@ class SensorMap extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    if (this._ws) this._ws.close();
+    this._destroyed = true;
+    if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
+    if (this._ws) {
+      this._ws.onclose = null;
+      this._ws.close();
+    }
     if (this._staleCheckTimer) clearInterval(this._staleCheckTimer);
   }
 
   _initWebSocket() {
+    if (this._destroyed) return;
     this._ws = new WebSocket("ws://192.168.4.1:8080");
 
     this._ws.onopen = () => {
@@ -444,7 +455,8 @@ class SensorMap extends LitElement {
 
     this._ws.onclose = () => {
       this.connected = false;
-      setTimeout(() => this._initWebSocket(), 3000);
+      if (this._destroyed) return; // unmounted (tab switch) - don't reconnect a zombie
+      this._reconnectTimer = setTimeout(() => this._initWebSocket(), 3000);
     };
   }
 
@@ -717,7 +729,6 @@ class SensorMap extends LitElement {
 }
 
 customElements.define("sensor-map", SensorMap);
-
 /*import { LitElement, html, css } from "lit";
 
 const COLUMNS = [0, 1, 2];
