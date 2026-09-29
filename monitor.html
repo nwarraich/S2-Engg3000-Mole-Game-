@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sensor Monitor - Whack A Mole</title>
+    <meta
+      name="description"
+      content="Live view of the 3 lane sensors, separate from the game itself."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&family=Lora:ital@1&display=swap"
+    />
+    <link href="index.css" rel="stylesheet" type="text/css" />
+    <style>
+      /* Page chrome for this standalone monitor - deliberately separate from
+         the game's own styling (canvas.js etc.) since this page has no
+         background art or game canvas, just the sensor readout. */
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 16px 48px;
+      }
+
+      .monitor-header {
+        width: 100%;
+        max-width: 28rem;
+        margin-bottom: 18px;
+        text-align: center;
+      }
+
+      .monitor-header h1 {
+        font-size: 20px;
+        font-weight: 800;
+        margin: 0 0 4px;
+      }
+
+      .monitor-header p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="monitor-header">
+      <h1>Live Sensor Monitor</h1>
+      <p>
+        Separate from the game - open this alongside it on another tab or
+        device to watch the raw 3-lane sensor data as it comes in.
+      </p>
+    </div>
+    <sensor-map></sensor-map>
+    <radar-sweep></radar-sweep>
+    <script src="monitor.js" type="module"></script>
+  </body>
+</html>
