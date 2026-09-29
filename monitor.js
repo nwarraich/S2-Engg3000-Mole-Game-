@@ -9,9 +9,12 @@
 //
 // Reuses <sensor-map> as-is - it already shows every lane's live distance,
 // whether each lane is actively detecting, and a moving dot for wherever
-// the closest in-range lane currently is, all from the 3 lane sensors alone
-// (no motor/radar sensor involved). Once the motor sensor is back in later,
-// this page can grow a <player-position> section the same way, but for now
-// this is exactly the "see the player moving, monitor the sensed data" view
-// requested.
+// the closest in-range lane currently is, all from the 3 lane sensors alone.
+//
+// <radar-sweep> adds the motor/radar sensor's own sweeping display below
+// it - angle + distance from RadarScanner.h/HubWrapper::broadcastRadar(),
+// monitor-only. It never touches the lane lock or the game (see that
+// component's and HubWrapper::broadcastRadar()'s comments) - it just shows
+// the sweep and which way the player is trending left/right.
 import "./sensor-map.js";
+import "./radar-sweep.js";
