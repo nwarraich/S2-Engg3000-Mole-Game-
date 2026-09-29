@@ -47,6 +47,8 @@ class Canvas extends LitElement {
   static properties = {
     level: { type: Number, state: true },
     score: { type: Number, state: true },
+    highScore: { type: Number, state: true },
+    newBest: { type: Boolean, state: true },
     level_targets: { type: [Number], state: true },
     molesWhacked: { type: Number, state: true },
     whackedTotal: { type: Number, state: true },
@@ -72,6 +74,8 @@ class Canvas extends LitElement {
     super();
     this.level = 1;
     this.score = 0;
+    this.highScore = this.getHighScore();
+    this.newBest = false;
     this.level_targets = [10, 15, 25, 35, 45];
     this.molesWhacked = 0;
     this.whackedTotal = 0;
@@ -108,10 +112,10 @@ class Canvas extends LitElement {
       escape: "./fx/escape.wav",
       explode: "./fx/explode.wav",
       hit: "./fx/hit.wav",
-      levelup: "./fx/levelup3.wav",
+      levelup: "./fx/level_up.wav",
       pop: "./fx/pop.wav",
       countdown: "./fx/countdown.wav",
-      go: "./fx/GO.wav",
+      go: "./fx/GO_2.wav",
     });
   }
 
@@ -244,6 +248,18 @@ class Canvas extends LitElement {
     this._spawnTimeout = setTimeout(() => this._spawnMole(), 400);
 
     this.sounds.unlock();
+
+    this.highScore = this.getHighScore();
+    this.newBest = false;
+  }
+
+  pauseGame() {
+    this.pausedGame = !this.pausedGame;
+
+    if (!this.pausedGame) {
+      const nextSpawnDelay = this.getSpawnDelay(this.level);
+      this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
+    }
   }
 
   pauseGame() {
@@ -287,7 +303,7 @@ class Canvas extends LitElement {
       this.countdownVal -= 1;
 
       if (this.countdownVal === 0) {
-        this.sounds.play("go");
+        this.sounds.play("go", 0.8);
       } else {
         this.sounds.play("countdown");
       }
@@ -320,6 +336,7 @@ class Canvas extends LitElement {
     this.pausedGame = false;
     this.streak = 0;
     this._clearAllTimers();
+    this.saveScore(this.score);
   }
 
   _winGame() {
@@ -332,6 +349,7 @@ class Canvas extends LitElement {
     this.pausedGame = false;
     this.streak = 0;
     this._clearAllTimers();
+    this.saveScore(this.score);
   }
 
   _spawnMole() {
@@ -599,6 +617,7 @@ class Canvas extends LitElement {
       this.activeHoles = new Set();
 
       this.countdownVal = 3;
+      this.sounds.play("countdown");
 
       this._tickInterval = setInterval(() => {
         this._countdownTick();
@@ -726,14 +745,14 @@ class Canvas extends LitElement {
             @click=${() => this._toggleSettingsView()}
           ></button>`
         : ""}
-      <div class="side-pane-view">
-        ${this.isSettingsOpen ? html`<sensor-map></sensor-map>` : ""}
-      </div>
+      ${this.isSettingsOpen
+        ? html`<div class="side-pane-view"><sensor-map></sensor-map></div>`
+        : ""}
       <div class="controls-buttons">
         <div class="controls-column">
           ${!this.playing && !this.gameOver
             ? html`
-                <button class="settings-btn" @click=${() => this.startGame()}>
+                <button class="start-btn" @click=${() => this.startGame()}>
                   <span>Play!</span>
                 </button>
               `
@@ -744,7 +763,7 @@ class Canvas extends LitElement {
                   <span class="${!this.pausedGame ? "pause" : "play"}"></span>
                 </button>
                 <button class="settings-btn" @click=${() => this.menu()}>
-                  <span>Stop</span>
+                  <span class="stop"></span>
                 </button>
               `
             : ""}
@@ -788,15 +807,37 @@ class Canvas extends LitElement {
 
   render() {
     return html`
-      <div class="shell-container">
+      <div
+        class="shell-container"
+        @pointermove=${this._onPointerMove}
+        @pointerenter=${() => this._showHammer()}
+        @pointerleave=${() => this._hideHammer()}
+      >
+        ${this.pausedGame
+          ? html`<div class="paused-overlay">
+              <div>Paused</div>
+            </div>`
+          : ""}
+        ${this.playing ? this.loadBar() : ""}
+
         <div class="game-shell">
           ${this._dead_zone()}
           ${this.playing
             ? html`
-                ${this.loadBar()}
                 <header class="stats">
                   <div class="stat-block left">
-                    <span class="stat-label">Current Score</span>
+                    <span class="stat-label"
+                      >Score
+                      <span
+                        class="best ${this.score > this.highScore
+                          ? "beaten"
+                          : ""}"
+                        >· Best
+                        ${formatScore(
+                          Math.max(this.score, this.highScore),
+                        )}</span
+                      ></span
+                    >
                     <div class="score-stats">
                       <div class="stat-value score">
                         ${formatScore(this.score)}
@@ -834,12 +875,7 @@ class Canvas extends LitElement {
               `
             : html``}
 
-          <main
-            class="board-wrap"
-            @pointermove=${this._onPointerMove}
-            @pointerenter=${() => this._showHammer()}
-            @pointerleave=${() => this._hideHammer()}
-          >
+          <main class="board-wrap">
             <div class="board">
               ${HOLE_INDICES.map((i) => this._renderHole(i))}
             </div>
@@ -870,6 +906,11 @@ class Canvas extends LitElement {
                           their cozy tunnels.`}
                     </p>
                     <div class="final-score">${formatScore(this.score)}</div>
+                    <p class="final-best ${this.newBest ? "new" : ""}">
+                      ${this.newBest
+                        ? "New best!"
+                        : `Best: ${formatScore(this.highScore)}`}
+                    </p>
                     <button class="play-again" @click=${() => this.startGame()}>
                       Play Again
                     </button>
@@ -903,6 +944,18 @@ class Canvas extends LitElement {
         ${this._controlsSideBar()}
       </div>
     `;
+  }
+
+  getHighScore() {
+    return Number(localStorage.getItem("previous_highscore")) || 0;
+  }
+
+  saveScore(score) {
+    this.newBest = score > 0 && score > this.getHighScore();
+    if (this.newBest) {
+      localStorage.setItem("previous_highscore", String(score));
+      this.highScore = score;
+    }
   }
 
   _renderHole(i) {

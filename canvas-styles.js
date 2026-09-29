@@ -22,32 +22,69 @@ export const canvasStyles = css`
     font-weight: bold;
   }
 
+  /* ---------- Shell layout ----------
+     All three columns (progress sidebar, game board, controls panel) are
+     real flex siblings now instead of being absolutely positioned with
+     magic-number offsets. That means they can never overlap each other,
+     and the layout can safely reflow (instead of being visually scaled)
+     on smaller screens. */
+
+  /* Vertical stack: the game fills the space up top and the controls sit as
+     a real bottom row beneath it. Laying them out as a column (rather than
+     floating the controls) means the controls reserve their own space, so
+     the board and the hint line can never sit underneath them. */
   .shell-container {
     position: relative;
     display: flex;
-    flex-direction: row;
-    min-height: 100vh;
-    width: 100vw;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    /* Locked to exactly one viewport: the game flexes to fill the space and
+       the controls pin to the bottom, so the page never scrolls and never
+       exposes blank area below the fixed 100vh background. */
+    height: 100vh;
+    width: 100%;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    overflow: hidden;
     background: var(--background);
+    cursor: none;
   }
+
+  /* The level badge + vertical progress bar are absolutely positioned so
+     they can never shift the board's centering. Rather than floating at the
+     far-left viewport edge (where the tall bar looks stranded), the column
+     hugs the left edge of the centered board and is vertically centered
+     against it. The right edge is anchored just outside the board: the board
+     is ~34rem wide, so its left edge sits ~272px left of center; 280px puts
+     the bar a hair beyond that with a small gap. Vertical centering uses auto
+     margins (not transform) so the shake / level-up animations remain free to
+     use transform. */
   .shell-sidebar {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(calc(-224px - 24px - 100%), -50%);
+    top: 0;
+    bottom: 200px;
+    margin-block: auto;
+    height: fit-content;
+    right: calc(50% + 248px);
     width: 100px;
     display: flex;
     align-items: center;
     z-index: 100;
     flex-direction: column;
+    gap: 8px;
     text-align: center;
   }
 
   .game-shell {
     position: relative;
-    max-width: 1000px;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 600px;
+    min-width: 0;
+    min-height: 0; /* allow the board to shrink instead of pushing controls off-screen */
+    overflow: hidden; /* clip within its own box so it never spills onto the controls */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -57,7 +94,6 @@ export const canvasStyles = css`
     color: var(--foreground);
     padding: 24px;
     box-sizing: border-box;
-    flex: 1;
   }
 
   /* ---------- Header stats ---------- */
@@ -88,6 +124,19 @@ export const canvasStyles = css`
     line-height: 1;
     letter-spacing: 0.2em;
     color: var(--muted);
+  }
+
+  .stat-label .best {
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+    transition:
+      color 0.3s ease,
+      opacity 0.3s ease;
+  }
+  .stat-label .best.beaten {
+    opacity: 1;
+    color: #ffd900;
   }
 
   .stat-value {
@@ -121,20 +170,16 @@ export const canvasStyles = css`
 
   .board-wrap {
     position: relative;
-    margin-top: 48px;
+    margin-top: 32px;
 
     background: red;
     width: 100%;
     max-width: 30rem;
     border-radius: 2.5rem;
-    // background: var(--game-board);
-    // box-shadow: var(--shadow-board);
     padding: 24px;
     box-sizing: border-box;
     cursor: none;
 
-    // background: rgb(16, 160, 16);
-    // background: url("media/grass.png");
     background: none;
 
     overflow: hidden;
@@ -144,7 +189,7 @@ export const canvasStyles = css`
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-auto-rows: min-content;
-    gap: 16px;
+    gap: 20px;
     width: 100%;
     height: fit-content;
   }
@@ -365,7 +410,7 @@ export const canvasStyles = css`
     width: 0;
     height: 0;
     pointer-events: none;
-    z-index: 999;
+    z-index: 2001;
     will-change: transform;
   }
 
@@ -411,24 +456,25 @@ export const canvasStyles = css`
 
   .settings-sidebar-btn {
     border: none;
-    padding: 8px 16px;
+    padding: 0;
     border-radius: 999px;
     cursor: pointer;
-    font-weight: 600;
-    font-size: 13px;
     background: none;
-    color: white;
-    width: 50px;
-    height: 50px;
     align-self: center;
-    justify-content: start;
 
-    background-image: url("./media/cogwheel.png");
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center center;
+    /* A true square with border-box sizing so the cog's rotation origin is
+       dead-center. (The shadow DOM doesn't inherit the page's global
+       border-box reset, so this must be set explicitly — otherwise the old
+       padding made the box a 72x56 rectangle and the spin looked off-axis.) */
+    box-sizing: border-box;
     width: 40px;
     height: 40px;
+
+    background-image: url("./media/cogwheel.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    transform-origin: center center;
 
     transition: transform 0.6s ease-in-out;
   }
@@ -450,43 +496,65 @@ export const canvasStyles = css`
   }
 
   .side-pane-view {
-    width: fit-content;
+    width: 100%;
+    display: flex;
+    justify-content: center;
   }
 
-  .controls-sidebar.open {
-    position: absolute;
-    right: 0;
-    width: 25%;
-    height: 45rem;
-    border-radius: 20px;
-    padding: 0px;
+  /* Closed controls are the last item in the vertical stack — a normal
+     in-flow bottom row that reserves its own space, so the board and hint
+     never render underneath it. */
+  .controls-sidebar {
+    /* Above every overlay (pause, countdown, game over) so the controls and
+       settings stay usable no matter what is showing. */
+    position: relative;
+    z-index: 2000;
+    order: 3;
+    width: fit-content;
+    max-width: 480px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    background: rgba(0, 0, 0, 0.2);
-
-    animation: settings-panel-open 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
   }
+  /* Closed state: a subtle rounded backing so the control cluster reads as
+     a single pill at the bottom of the board. */
   .controls-sidebar.closed {
-    position: absolute;
-    right: 20px;
-    width: 15%;
-    height: 120px;
+    background: rgba(0, 0, 0, 0.1);
+    padding: 10px 16px;
     border-radius: 20px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: end;
-    background: rgba(0, 0, 0, 0.2);
-    // background: none;
-
-    animation: settings-panel-close 0.25s ease-in both;
   }
+  /* Open state lifts out of the flow entirely and centers itself over the
+     shell as a solid, viewport-capped panel. Out of flow, it can't push the
+     board around. The huge-spread first shadow paints a full-viewport dim
+     backdrop, so the game's score/hint text recedes behind it instead of
+     poking out around the panel. */
+  .controls-sidebar.open {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(480px, calc(100% - 32px));
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--card, #ffffff42);
+    box-shadow:
+      0 0 0 100vmax rgba(0, 0, 0, 0.55),
+      0 25px 50px -12px rgba(0, 0, 0, 0.45);
+    transform-origin: center;
+    animation: settings-panel-open 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    /* Above the level bar and every overlay so nothing pokes through the
+       panel or its dim backdrop while it is open. */
+    z-index: 2000;
+  }
+
   .controls-buttons {
-    position: absolute;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -499,7 +567,7 @@ export const canvasStyles = css`
     background-position: center center;
     width: 30px;
     height: 30px;
-    z-index: 1000;
+
     position: absolute;
     top: 50%;
     left: 50%;
@@ -512,7 +580,21 @@ export const canvasStyles = css`
     background-position: center center;
     width: 30px;
     height: 30px;
-    z-index: 1000;
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .stop {
+    background-image: url("./media/stop.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    width: 25px;
+    height: 25px;
+    border-radius: 5px;
     position: absolute;
     top: 50%;
     left: 50%;
@@ -546,7 +628,7 @@ export const canvasStyles = css`
     background-image: url("./media/soundOff2.jpg");
   }
   .collapse-settings-btn {
-    background: rgba(0, 0, 0, 0.1);
+    background: white(0, 0, 0, 0.94);
     width: 50px;
     height: 10px;
     display: flex;
@@ -564,11 +646,13 @@ export const canvasStyles = css`
   .collapse-settings-btn:hover {
     transform: translateY(-2px); /* Shift down and hold */
     transition: transform 0.2s ease-out;
+    height: 11px;
   }
   .settings-btn {
+    position: relative;
     width: fit-content;
     height: 50px;
-    position: relative;
+    display: flex;
     overflow: hidden;
     border-radius: 999px;
     border: none;
@@ -582,12 +666,36 @@ export const canvasStyles = css`
       transform 0.15s ease,
       box-shadow 0.15s ease;
   }
+  .start-btn {
+    position: relative;
+    height: 50px;
+    display: flex;
+    overflow: hidden;
+    margin: 0 auto;
+    justify-content: center;
+    align-items: center;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    background: var(--primary);
+    padding: 16px 40px;
+    font-weight: 700;
+    color: var(--primary-foreground);
+    box-shadow: var(--shadow-button);
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+
+    font-size: 18px;
+  }
   .controls-column {
-    display: grid;
-    grid-template-columns: 0fr 0fr;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     gap: 8px;
   }
-  .settings-btn:active {
+  .settings-btn:active,
+  .start-btn:active {
     transform: translateY(8px);
     box-shadow: none;
   }
@@ -601,8 +709,6 @@ export const canvasStyles = css`
     display: flex;
     align-items: center;
     gap: 12px;
-    color: var(--muted-foreground);
-    z-index: 9999;
     padding: 2px;
 
     color: white;
@@ -635,7 +741,7 @@ export const canvasStyles = css`
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: 1002;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -672,10 +778,21 @@ export const canvasStyles = css`
     color: var(--muted-foreground);
   }
   .final-score {
-    margin-bottom: 32px;
+    margin-bottom: 8px;
     font-size: 3rem;
     font-weight: 900;
     color: var(--primary);
+  }
+  .final-best {
+    margin: 0 0 24px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .final-best.new {
+    color: #ffd900;
   }
   .play-again {
     width: 100%;
@@ -864,22 +981,25 @@ export const canvasStyles = css`
     }
   }
 
+  /* Sidebar is now a normal flex item, so its "shake" animations only
+     need to scale/nudge it in place instead of re-deriving an absolute
+     offset from the game shell's width. */
   @keyframes sidebar-shake {
     0%,
     100% {
-      transform: translate(calc(-224px - 24px - 100%), -50%) scale(1);
+      transform: scale(1);
     }
     20% {
-      transform: translate(calc(-224px - 24px - 100%), -54%) scale(1.1);
+      transform: scale(1.1);
     }
     40% {
-      transform: translate(calc(-224px - 24px - 100%), -48%) scale(0.95);
+      transform: scale(0.95);
     }
     60% {
-      transform: translate(calc(-224px - 24px - 100%), -52%) scale(1.05);
+      transform: scale(1.05);
     }
     80% {
-      transform: translate(calc(-224px - 24px - 100%), -49%) scale(0.98);
+      transform: scale(0.98);
     }
   }
 
@@ -906,9 +1026,27 @@ export const canvasStyles = css`
     }
   }
 
+  .paused-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--primary);
+    text-shadow: 0 0 30px color-mix(in srgb, var(--primary) 50%, transparent);
+  }
+
   .countdown-overlay {
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(8px);
+    z-index: 1000;
   }
 
   .countdown-number {
@@ -917,11 +1055,13 @@ export const canvasStyles = css`
     color: var(--primary);
     text-shadow: 0 0 30px color-mix(in srgb, var(--primary) 50%, transparent);
     animation: count-boom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4;
+    z-index: 1001;
   }
 
   .countdown-number.go {
     color: #00dfd8;
     text-shadow: 0 0 40px rgba(0, 223, 216, 0.6);
+    z-index: 1001;
   }
 
   @keyframes count-boom {
@@ -940,23 +1080,135 @@ export const canvasStyles = css`
   }
 
   @media (max-width: 900px) {
-    .game-shell {
-      transform: scale(0.8);
+    .shell-container {
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
     }
-  }
-
-  @media (max-width: 600px) {
+    /* Keep the same "hug the left of the board, vertically centered" feel as
+       desktop (top/bottom/margin-block are inherited from the base rule). The
+       board is narrower here, so the left anchor is clamped: it hugs the
+       board's left edge where there's room (tablets / landscape) and pins to
+       the left edge on very narrow phones instead of sliding off-screen. */
+    /* Shrink the badge + bar with REAL dimensions (not transform) so the box
+       actually gets smaller and stops bleeding into neighbouring elements.
+       The narrower footprint also lets it keep hugging the board. */
     .shell-sidebar {
-      left: 58%;
+      right: auto;
+      left: max(4px, calc(50% - 300px));
+      width: 80px;
+      flex: 0 0 auto;
+      gap: 4px;
+      z-index: 200;
+      --sb-bar-width: 24px;
+      --sb-bar-height: 190px;
+    }
+    .shell-sidebar .level-placeholder {
+      width: 72px;
+      height: 72px;
+      background-size: 38px;
+      font-size: 16px;
     }
     .game-shell {
-      transform: scale(0.55);
+      order: 2;
+      flex: none;
+      max-width: 480px;
+      padding: 16px;
+    }
+    /* Shrink the game-over card as one proportional unit instead of letting
+       its text wrap on smaller screens. */
+    .overlay-card {
+      transform: scale(0.9);
+    }
+    /* Buttons shrink too, via real padding/height/font so they reflow. */
+    .start-btn,
+    .settings-btn {
+      height: 42px;
+      padding: 10px 26px;
+    }
+    .start-btn span,
+    .settings-btn span {
+      font-size: 15px;
+    }
+    /* Full-width closed bar on small screens. */
+    .controls-sidebar {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .controls-sidebar.closed {
+      width: 100%;
+      align-items: center;
+
+      border-radius: 20px;
+
+      animation: settings-panel-close 0.25s ease-in both;
+    }
+    /* Open settings become a fixed bottom sheet pinned to the viewport and
+       capped to its height with internal scroll. This stops the panel from
+       extending the document past the shell (which previously exposed blank
+       white page below when opened on a small/portrait screen). Explicitly
+       release top/margin since the base rule pins them for its centered
+       modal layout. */
+    .controls-sidebar.open {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 20px 20px 0 0;
+      /* Must stay above the level bar (z-index 200 on mobile) and every
+         overlay, same as the desktop panel. */
+      z-index: 2000;
+    }
+    .controls-buttons {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
     }
   }
 
-  @media (max-width: 400px) {
-    .game-shell {
-      transform: scale(0.4);
+  @media (max-width: 480px) {
+    .board {
+      gap: 10px;
+    }
+    .board-wrap {
+      margin-top: 24px;
+      padding: 12px;
+    }
+    .stats {
+      max-width: 100%;
+    }
+    .stat-value.score,
+    .stat-value.time {
+      font-size: 1.4rem;
+    }
+    .shell-sidebar {
+      left: max(2px, calc(50% - 250px));
+      width: 60px;
+      --sb-bar-width: 20px;
+      --sb-bar-height: 140px;
+    }
+    .shell-sidebar .level-placeholder {
+      width: 54px;
+      height: 54px;
+      background-size: 28px;
+      font-size: 13px;
+    }
+    .start-btn,
+    .settings-btn {
+      height: 36px;
+      padding: 8px 20px;
+    }
+    .start-btn span,
+    .settings-btn span {
+      font-size: 13px;
+    }
+    .overlay-card {
+      transform: scale(0.8);
     }
   }
 
@@ -1306,20 +1558,20 @@ export const canvasStyles = css`
   @keyframes sidebar-penalty-shake {
     0%,
     100% {
-      transform: translate(calc(-224px - 24px - 100%), -50%) scale(1);
+      transform: translateX(0) scale(1);
     }
     20% {
-      transform: translate(calc(-224px - 24px - 100% - 10px), -54%) scale(0.95);
+      transform: translateX(-10px) scale(0.95);
       filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.9));
     }
     40% {
-      transform: translate(calc(-224px - 24px - 100% + 10px), -46%) scale(0.95);
+      transform: translateX(10px) scale(0.95);
     }
     60% {
-      transform: translate(calc(-224px - 24px - 100% - 5px), -52%) scale(0.98);
+      transform: translateX(-5px) scale(0.98);
     }
     80% {
-      transform: translate(calc(-224px - 24px - 100% + 5px), -48%) scale(0.98);
+      transform: translateX(5px) scale(0.98);
     }
   }
 `;
