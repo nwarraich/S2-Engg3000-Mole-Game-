@@ -174,7 +174,10 @@ export const canvasStyles = css`
 
     background: red;
     width: 100%;
-    max-width: 30rem;
+    /* The board is square, so cap its width by the window height too:
+       otherwise a short window clips the bottom rows. ~300px is what the
+       stats header, hint and controls take up vertically. */
+    max-width: min(30rem, max(220px, calc(100dvh - 300px)));
     border-radius: 2.5rem;
     padding: 24px;
     box-sizing: border-box;
@@ -216,6 +219,11 @@ export const canvasStyles = css`
   .hole:active:not(:disabled) {
     transform: scale(0.95);
   }
+  /* Not in play yet at this level (see LEVEL_OPEN_HOLES in canvas.js). */
+  .hole.locked {
+    opacity: 0.2;
+    filter: grayscale(1);
+  }
 
   .hole-inner {
     position: relative;
@@ -236,7 +244,10 @@ export const canvasStyles = css`
     align-items: center;
     border-radius: 50% 50% 0 0;
     background: var(--mole);
-    padding-top: 16px;
+    /* Face features below are sized in cqw (% of this mole's width), so the
+       eyes and nose scale with the mole instead of staying a fixed pixel
+       size and drifting up its face on narrow screens. */
+    container-type: inline-size;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
 
     transform-origin: top center;
@@ -267,18 +278,19 @@ export const canvasStyles = css`
 
   .eyes {
     display: flex;
-    gap: 8px;
+    gap: 15cqw;
+    margin-top: 30cqw;
   }
   .eyes span {
-    width: 6px;
-    height: 6px;
+    width: 12cqw;
+    height: 12cqw;
     border-radius: 50%;
     background: color-mix(in srgb, var(--foreground) 80%, transparent);
   }
   .nose {
-    margin-top: 8px;
-    width: 12px;
-    height: 8px;
+    margin-top: 15cqw;
+    width: 23cqw;
+    height: 15cqw;
     border-radius: 50%;
     background: var(--mole-nose);
   }
@@ -621,6 +633,30 @@ export const canvasStyles = css`
     cursor: pointer;
     flex: none;
   }
+  /* Hub link status, styled to match the sound button next to it. */
+  .link-icon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 50%;
+    background-color: white;
+    background-size: 70%;
+    background-repeat: no-repeat;
+    background-position: center 60%;
+  }
+  .link-icon.on {
+    background-image: url("./media/con.png");
+  }
+  .link-icon.off {
+    background-image: url("./media/discon.png");
+  }
+  .paused-overlay .paused-reason {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    text-shadow: none;
+    margin-top: 12px;
+  }
   .sound-btn.on {
     background-image: url("./media/soundOn.jpg");
   }
@@ -741,7 +777,7 @@ export const canvasStyles = css`
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 1002;
+    z-index: 9998;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1034,6 +1070,7 @@ export const canvasStyles = css`
     z-index: 1000;
 
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
 
@@ -1377,7 +1414,7 @@ export const canvasStyles = css`
     font-weight: 800;
     font-size: 0.95rem;
     letter-spacing: 0.5px;
-    margin-bottom: 6px;
+    margin-top: 6px;
     text-shadow:
       0 0 6px rgba(0, 0, 0, 0.9),
       0 0 2px red;
