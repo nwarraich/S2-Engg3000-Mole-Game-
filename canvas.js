@@ -8,7 +8,30 @@ var GAME_DURATION = 30;
 var TOTAL_HOLES = 9;
 var POINTS_PER_HIT = 10;
 var BOMB_PENALTY = 20;
+var LINK_TIMEOUT_MS = 2000; // no hub message for this long = link lost
 var HOLE_INDICES = Array.from({ length: TOTAL_HOLES }, (_, i) => i);
+
+// Holes open up as levels go on: level 1 uses only the centre cross, then
+// the corners unlock one per level until all 9 are in play at level 5.
+var HOLE_UNLOCK_ORDER = [4, 1, 3, 5, 7, 0, 2, 6, 8];
+var LEVEL_OPEN_HOLES = [5, 6, 7, 8, 9];
+
+// Most moles allowed up at once per level. Every mole also leaves on its
+// own timer (getHideDelay), so the board can never fill up with moles that
+// are just waiting to be hit.
+var LEVEL_MAX_MOLES = [2, 2, 3, 3, 4];
+
+function levelIndex(level) {
+  return Math.min(Math.max(level, 1), LEVEL_OPEN_HOLES.length) - 1;
+}
+
+function getOpenHoles(level) {
+  return HOLE_UNLOCK_ORDER.slice(0, LEVEL_OPEN_HOLES[levelIndex(level)]);
+}
+
+function getMaxMoles(level) {
+  return LEVEL_MAX_MOLES[levelIndex(level)];
+}
 
 var MULTIPLIER_TIERS = [
   { streak: 15, mult: 20 },
@@ -68,6 +91,7 @@ class Canvas extends LitElement {
     progressPenalty: { type: Boolean, state: true },
     isSettingsOpen: { type: Boolean, state: true },
     isMuted: { type: Boolean, state: true },
+    hubConnected: { type: Boolean, state: true },
   };
 
   constructor() {
@@ -94,6 +118,9 @@ class Canvas extends LitElement {
     this.deadzoneAlert = false;
     this.isSettingsOpen = false;
     this.isMuted = false;
+    this.hubConnected = false;
+    this._lastHubMsgAt = 0;
+    this._linkWatchdog = null;
 
     this.progressPenalty = false;
     this._penaltyTimeout = null;
@@ -102,6 +129,7 @@ class Canvas extends LitElement {
     this._spawnTimeout = null;
     this._hideTimeouts = new Set();
     this._hitTimeouts = new Set();
+    this._moleTimers = new Map(); // hole index -> that mole's own hide timer
 
     this._hammerOuter = null;
     this._hammerIcon = null;
@@ -116,6 +144,7 @@ class Canvas extends LitElement {
       pop: "./fx/pop.wav",
       countdown: "./fx/countdown.wav",
       go: "./fx/GO_2.wav",
+      alarm: "./fx/alarm.wav",
     });
   }
 
@@ -137,6 +166,7 @@ class Canvas extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._initWebSocket();
+    this._startLinkWatchdog();
 
     const unlockAll = () => {
       this.sounds.unlock();
@@ -153,9 +183,14 @@ class Canvas extends LitElement {
 
     this._ws.onopen = () => {
       console.log("🎮 Connected to local Whack-A-Mole ESP32 Server!");
+      // Start the silence clock; the link only counts as up once the hub
+      // actually sends something (see onmessage).
+      this._lastHubMsgAt = performance.now();
     };
 
     this._ws.onmessage = (event) => {
+      this._lastHubMsgAt = performance.now();
+      if (!this.hubConnected) this._setHubConnected(true);
       try {
         const data = JSON.parse(event.data);
 
@@ -165,7 +200,8 @@ class Canvas extends LitElement {
         // console.log(performance.now());
 
         // Expected payload format from ESP32: { "col": 0..2, "row": 1..3 }
-        if (data.col !== undefined && data.row !== undefined) {
+        // Row 0 is a board's "alive, nothing detected" heartbeat, not a hit.
+        if (data.col !== undefined && data.row >= 1) {
           const holeIndex = (data.row - 1) * 3 + data.col;
 
           console.log(
@@ -184,13 +220,54 @@ class Canvas extends LitElement {
 
     this._ws.onclose = () => {
       console.warn("WebSocket disconnected. Retrying in 3 seconds...");
+      this._setHubConnected(false);
       setTimeout(() => this._initWebSocket(), 3000);
     };
+  }
+
+  // The hub streams its own lane's distance every ~80 ms and a heartbeat
+  // every second, so 2 s of silence means the link is dead even if the
+  // browser hasn't noticed yet (a powered-off hub can leave the socket
+  // "open" for a long time). Drop that socket and reconnect straight away.
+  _startLinkWatchdog() {
+    clearInterval(this._linkWatchdog);
+    this._linkWatchdog = setInterval(() => {
+      if (this._ws?.readyState !== WebSocket.OPEN) return; // onclose retries
+      if (performance.now() - this._lastHubMsgAt < LINK_TIMEOUT_MS) return;
+
+      console.warn(
+        "Hub silent for 2 s - treating link as lost, reconnecting...",
+      );
+      this._setHubConnected(false);
+      const stale = this._ws;
+      stale.onopen = stale.onmessage = stale.onclose = null;
+      stale.close();
+      this._initWebSocket();
+    }, 500);
+  }
+
+  // Single place the link state changes. Losing the hub mid-game pauses it
+  // (the player can't be tracked) and clears the dead-zone alarm so it
+  // can't stay stuck on. Timestamps are logged for test T6.
+  _setHubConnected(connected) {
+    if (this.hubConnected === connected) return;
+    this.hubConnected = connected;
+    console.log(
+      `[link] hub ${connected ? "connected" : "lost"} at t=${performance.now().toFixed(0)}ms`,
+    );
+
+    if (!connected) {
+      this.deadzoneAlert = false;
+      if (this.playing && !this.pausedGame && !this.gameOver) {
+        this.pauseGame();
+      }
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this._clearAllTimers();
+    clearInterval(this._linkWatchdog);
     if (this._ws) this._ws.close();
   }
 
@@ -222,6 +299,7 @@ class Canvas extends LitElement {
     this._hitTimeouts.forEach((t) => clearTimeout(t));
     this._hideTimeouts.clear();
     this._hitTimeouts.clear();
+    this._moleTimers.clear();
 
     const boardNode = this.renderRoot?.querySelector(".board");
     boardNode?.classList.remove("shake");
@@ -355,10 +433,14 @@ class Canvas extends LitElement {
   _spawnMole() {
     if (!this.playing || this.nextLevel || this.pausedGame) return;
 
-    if (this.activeHoles.size < TOTAL_HOLES) {
-      const inactive = HOLE_INDICES.filter((i) => !this.activeHoles.has(i));
-      if (inactive.length > 0) {
-        const hole = inactive[Math.floor(Math.random() * inactive.length)];
+    if (this.activeHoles.size < getMaxMoles(this.level)) {
+      // Skip holes still playing a hit animation so a new mole doesn't
+      // pop up under the dust.
+      const free = getOpenHoles(this.level).filter(
+        (i) => !this.activeHoles.has(i) && !this.hitEffects[i],
+      );
+      if (free.length > 0) {
+        const hole = free[Math.floor(Math.random() * free.length)];
         const next = new Set(this.activeHoles);
         next.add(hole);
         this.activeHoles = next;
@@ -369,47 +451,56 @@ class Canvas extends LitElement {
           nextBombs.add(hole);
           this.bombHoles = nextBombs;
         }
+
+        this._scheduleHide(hole);
+        this.sounds.play("pop");
       }
-      this.sounds.play("pop");
     }
-
-    const hideDelay = this.getHideDelay(this.level);
-    const hideTimer = setTimeout(() => {
-      this._hideTimeouts.delete(hideTimer);
-      if (!this.playing || this.nextLevel) return;
-
-      const next = new Set();
-      const nextBombs = new Set();
-
-      const escapeChance = this.getEscapeChance(this.level);
-
-      this.activeHoles.forEach((h) => {
-        const isBomb = this.bombHoles.has(h);
-
-        if (isBomb) {
-          return;
-        }
-
-        if (Math.random() >= escapeChance) {
-          next.add(h);
-        } else {
-          this._escapingHoles = this._escapingHoles || new Set();
-          this._escapingHoles.add(h);
-          this.streak = 0; // combo broken
-
-          this.sounds.play("escape");
-
-          setTimeout(() => this._escapingHoles?.delete(h), 400);
-        }
-      });
-      this.activeHoles = next;
-      this.bombHoles = nextBombs;
-    }, hideDelay);
-    this._hideTimeouts.add(hideTimer);
 
     // Schedule the next spawn tick
     const nextSpawnDelay = this.getSpawnDelay(this.level);
     this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
+  }
+
+  // Each mole (or bomb) gets its own lifetime. When it runs out the mole
+  // escapes, which breaks the combo; a bomb just disappears. If the mole was
+  // whacked first, or the hole was cleared/reused, the timer no longer
+  // matches _moleTimers and does nothing.
+  _scheduleHide(hole) {
+    const timer = setTimeout(() => {
+      this._hideTimeouts.delete(timer);
+      if (this._moleTimers.get(hole) !== timer) return;
+      this._moleTimers.delete(hole);
+
+      // Paused: keep the mole up and give it a fresh lifetime on resume.
+      if (this.pausedGame) {
+        this._scheduleHide(hole);
+        return;
+      }
+      if (!this.playing || this.nextLevel || !this.activeHoles.has(hole)) {
+        return;
+      }
+
+      const next = new Set(this.activeHoles);
+      next.delete(hole);
+      this.activeHoles = next;
+
+      if (this.bombHoles.has(hole)) {
+        const nextBombs = new Set(this.bombHoles);
+        nextBombs.delete(hole);
+        this.bombHoles = nextBombs;
+        return;
+      }
+
+      this._escapingHoles = this._escapingHoles || new Set();
+      this._escapingHoles.add(hole);
+      this.streak = 0; // combo broken
+      this.sounds.play("escape");
+      setTimeout(() => this._escapingHoles?.delete(hole), 400);
+    }, this.getHideDelay(this.level));
+
+    this._moleTimers.set(hole, timer);
+    this._hideTimeouts.add(timer);
   }
 
   _screenShake() {
@@ -457,6 +548,7 @@ class Canvas extends LitElement {
       return;
 
     const isBomb = this.bombHoles.has(holeIndex);
+    this._moleTimers.delete(holeIndex); // hit before its lifetime ran out
 
     const holes = this.renderRoot.querySelectorAll(".hole");
     const targetHole = holes[holeIndex];
@@ -633,14 +725,6 @@ class Canvas extends LitElement {
     </div>`;
   }
 
-  getEscapeChance(level) {
-    const MIN_CHANCE = 0.03;
-    const MAX_CHANCE = 0.2;
-    const t = this._getLevelProgress(level);
-
-    return MIN_CHANCE + (MAX_CHANCE - MIN_CHANCE) * Math.pow(t, 2);
-  }
-
   getSpawnDelay(level) {
     const MIN_BASE = 1000;
     const MAX_BASE = 400;
@@ -693,9 +777,12 @@ class Canvas extends LitElement {
     this.timeLeft = GAME_DURATION + 4 * this.level;
   }
 
+  // A mole's lifetime (ms). This is now the only way an unhit mole leaves,
+  // so level 1 gives a walking player time to step across one lane (~1 s)
+  // plus sensor-to-screen latency, and later levels tighten it.
   getHideDelay(level) {
-    const MIN_BASE = 1800;
-    const MAX_BASE = 850;
+    const MIN_BASE = 2600;
+    const MAX_BASE = 1200;
     const MIN_RANGE = 600;
     const MAX_RANGE = 300;
 
@@ -716,8 +803,8 @@ class Canvas extends LitElement {
       }
       return html`
         <div class="deadzone-alarm">
-          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
           <div class="deadzone-icon"></div>
+          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
         </div>
       `;
     }
@@ -776,6 +863,16 @@ class Canvas extends LitElement {
                 @click=${() => this._toggleSettingsView()}
               ></button>`
             : ""}
+          <span
+            class="link-icon ${this.hubConnected ? "on" : "off"}"
+            role="img"
+            aria-label=${this.hubConnected
+              ? "Sensor hub connected"
+              : "Sensor hub disconnected"}
+            title=${this.hubConnected
+              ? "Sensor hub connected"
+              : "Sensor hub disconnected"}
+          ></span>
           <button
             class="sound-btn ${this.isMuted ? "off" : "on"}"
             @click=${() => this._toggleSound()}
@@ -816,6 +913,11 @@ class Canvas extends LitElement {
         ${this.pausedGame
           ? html`<div class="paused-overlay">
               <div>Paused</div>
+              ${!this.hubConnected
+                ? html`<div class="paused-reason">
+                    Sensor hub disconnected - reconnecting...
+                  </div>`
+                : ""}
             </div>`
           : ""}
         ${this.playing ? this.loadBar() : ""}
@@ -966,10 +1068,11 @@ class Canvas extends LitElement {
     const isBombHit = isHit && hitData.isBomb;
     const isEscaping = this._escapingHoles?.has(i);
     const moleClass = `mole${isActive && !isBomb ? " up" : ""}${isHit && !isBombHit ? " hit" : ""}${isEscaping ? " escaping" : ""}`;
+    const isLocked = this.playing && !getOpenHoles(this.level).includes(i);
 
     return html`
       <button
-        class="hole"
+        class="hole${isLocked ? " locked" : ""}"
         ?disabled=${!isActive}
         aria-label=${isActive ? "Whack the mole" : "Empty hole"}
         @click=${() => this.whack(i)}
