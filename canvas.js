@@ -305,6 +305,7 @@ class Canvas extends LitElement {
     boardNode?.classList.remove("shake");
     clearTimeout(this._penaltyTimeout);
     this.progressPenalty = false;
+    this.countdownVal = -1;
   }
 
   startGame() {
@@ -334,16 +335,20 @@ class Canvas extends LitElement {
   pauseGame() {
     this.pausedGame = !this.pausedGame;
 
-    if (!this.pausedGame) {
-      const nextSpawnDelay = this.getSpawnDelay(this.level);
-      this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
+    // Mid-countdown: stop the countdown on pause and restart it on resume, so
+    // the current number gets a full second in step with its pop animation
+    // (the overlay is re-created on resume). The countdown starts spawning
+    // when it ends.
+    if (this.countdownVal >= 0) {
+      clearInterval(this._tickInterval);
+      if (!this.pausedGame) {
+        this._tickInterval = setInterval(() => this._countdownTick(), 1000);
+      }
+      return;
     }
-  }
-
-  pauseGame() {
-    this.pausedGame = !this.pausedGame;
 
     if (!this.pausedGame) {
+      clearTimeout(this._spawnTimeout);
       const nextSpawnDelay = this.getSpawnDelay(this.level);
       this._spawnTimeout = setTimeout(() => this._spawnMole(), nextSpawnDelay);
     }
@@ -1024,7 +1029,7 @@ class Canvas extends LitElement {
                 </div>
               `
             : ""}
-          ${this.countdownVal >= 0
+          ${this.countdownVal >= 0 && !this.pausedGame
             ? html`
                 <div class="overlay countdown-overlay">
                   <div
