@@ -152,6 +152,58 @@ export const canvasStyles = css`
     color: var(--primary);
   }
 
+  .stat-value.time-warning {
+    color: #ff5a00;
+    animation: timer-warning 0.6s ease-in-out infinite;
+  }
+
+  .stat-value.time-critical {
+    color: #ff1744;
+    animation: timer-critical 0.4s ease-in-out infinite;
+  }
+
+  @keyframes timer-warning {
+    0%,
+    100% {
+    transform: translateX(0) scale(1);
+  }
+
+  25% {
+    transform: translateX(-1px) scale(1.03);
+  }
+
+  50% {
+    transform: translateX(1px) scale(1.05);
+  }
+
+  75% {
+    transform: translateX(-1px) scale(1.03);
+  }
+}
+
+@keyframes timer-critical {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+
+  20% {
+    transform: translateX(-2px) scale(1.08);
+  }
+
+  40% {
+    transform: translateX(2px) scale(1.1);
+  }
+
+  60% {
+    transform: translateX(-2px) scale(1.08);
+  }
+
+  80% {
+    transform: translateX(2px) scale(1.1);
+  }
+}
+
   .progress-level {
     background: url("./media/star_icon.png");
     background-repeat: no-repeat;
@@ -204,7 +256,7 @@ export const canvasStyles = css`
     width: 100%;
     align-items: flex-end;
     justify-content: center;
-    overflow: hidden;
+    overflow: visible;
     border: none;
     padding: 0;
     cursor: none;
@@ -257,7 +309,7 @@ export const canvasStyles = css`
     opacity: 0;
 
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible; /* Allows mole to pop above the hole boundary */
     z-index: 1;
   }
   .mole.up,
@@ -275,6 +327,28 @@ export const canvasStyles = css`
   .mole.escaping {
     animation: mole-hide 0.28s ease-in both;
   }
+
+  /* ---------- Pirate Helmet ---------- */
+
+.helmet {
+  position: absolute;
+  width: 42px;
+  height: auto;
+
+  left: 50%;
+  top: -18px;
+
+  transform: translateX(-50%);
+
+  object-fit: contain;
+  pointer-events: none;
+
+  z-index: 10;
+}
+
+.helmet-hit {
+  animation: helmet-knockoff 0.45s ease-out both;
+}
 
   .eyes {
     display: flex;
@@ -645,7 +719,7 @@ export const canvasStyles = css`
     background-position: center 60%;
   }
   .link-icon.on {
-    background-image: url("./media/con.png");
+    background-image: url("./media/cone.png");
   }
   .link-icon.off {
     background-image: url("./media/discon.png");
@@ -922,6 +996,26 @@ export const canvasStyles = css`
       opacity: 0; /* Fade out as he tucks back in */
     }
   }
+
+  @keyframes helmet-knockoff {
+  0% {
+    transform: translateX(-50%) translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+
+  15% {
+    transform: translateX(-50%) translateY(0) rotate(-10deg);
+  }
+
+  35% {
+    transform: translateX(-50%) translateY(-10px) rotate(15deg);
+  }
+
+  100% {
+    transform: translateX(-50%) translateY(-100px) rotate(45deg);
+    opacity: 0;
+  }
+}
 
   @keyframes hammer-swing {
     0% {
