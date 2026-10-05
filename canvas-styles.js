@@ -154,7 +154,7 @@ export const canvasStyles = css`
 
   .stat-value.time-warning {
     color: #ff5a00;
-    animation: timer-warning 0.6s ease-in-out infinite;
+    animation: timer-warning 1s ease-out infinite;
   }
 
   .stat-value.time-critical {
@@ -162,47 +162,39 @@ export const canvasStyles = css`
     animation: timer-critical 0.4s ease-in-out infinite;
   }
 
+  .stat-value.time.paused {
+    animation-play-state: paused;
+  }
+
+  /* The pop (peak scale) sits at 0% so it lines up with animationstart /
+     animationiteration, which is when timeUrgentTick() plays the tick.
+     Warning snaps to the peak and settles, then holds, so the pop reads as
+     one beat; at 1s it also lands with each second of the countdown. */
   @keyframes timer-warning {
+    0% {
+      transform: scale(1.1);
+    }
+
+    35%,
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes timer-critical {
     0%,
     100% {
-    transform: translateX(0) scale(1);
-  }
+      transform: scale(1.1);
+    }
 
-  25% {
-    transform: translateX(-1px) scale(1.03);
-  }
+    30% {
+      transform: scale(1.06);
+    }
 
-  50% {
-    transform: translateX(1px) scale(1.05);
+    60% {
+      transform: scale(1);
+    }
   }
-
-  75% {
-    transform: translateX(-1px) scale(1.03);
-  }
-}
-
-@keyframes timer-critical {
-  0%,
-  100% {
-    transform: translateX(0) scale(1);
-  }
-
-  20% {
-    transform: translateX(-2px) scale(1.08);
-  }
-
-  40% {
-    transform: translateX(2px) scale(1.1);
-  }
-
-  60% {
-    transform: translateX(-2px) scale(1.08);
-  }
-
-  80% {
-    transform: translateX(2px) scale(1.1);
-  }
-}
 
   .progress-level {
     background: url("./media/star_icon.png");
@@ -330,25 +322,25 @@ export const canvasStyles = css`
 
   /* ---------- Pirate Helmet ---------- */
 
-.helmet {
-  position: absolute;
-  width: 42px;
-  height: auto;
+  .helmet {
+    position: absolute;
+    width: 42px;
+    height: auto;
 
-  left: 50%;
-  top: -18px;
+    left: 50%;
+    top: -18px;
 
-  transform: translateX(-50%);
+    transform: translateX(-50%);
 
-  object-fit: contain;
-  pointer-events: none;
+    object-fit: contain;
+    pointer-events: none;
 
-  z-index: 10;
-}
+    z-index: 10;
+  }
 
-.helmet-hit {
-  animation: helmet-knockoff 0.45s ease-out both;
-}
+  .helmet-hit {
+    animation: helmet-knockoff 0.45s ease-out both;
+  }
 
   .eyes {
     display: flex;
@@ -605,6 +597,7 @@ export const canvasStyles = css`
     justify-content: center;
     gap: 8px;
     box-sizing: border-box;
+    cursor: default;
   }
   /* Closed state: a subtle rounded backing so the control cluster reads as
      a single pill at the bottom of the board. */
@@ -998,24 +991,24 @@ export const canvasStyles = css`
   }
 
   @keyframes helmet-knockoff {
-  0% {
-    transform: translateX(-50%) translateY(0) rotate(0deg);
-    opacity: 1;
-  }
+    0% {
+      transform: translateX(-50%) translateY(0) rotate(0deg);
+      opacity: 1;
+    }
 
-  15% {
-    transform: translateX(-50%) translateY(0) rotate(-10deg);
-  }
+    15% {
+      transform: translateX(-50%) translateY(0) rotate(-10deg);
+    }
 
-  35% {
-    transform: translateX(-50%) translateY(-10px) rotate(15deg);
-  }
+    35% {
+      transform: translateX(-50%) translateY(-10px) rotate(15deg);
+    }
 
-  100% {
-    transform: translateX(-50%) translateY(-100px) rotate(45deg);
-    opacity: 0;
+    100% {
+      transform: translateX(-50%) translateY(-100px) rotate(45deg);
+      opacity: 0;
+    }
   }
-}
 
   @keyframes hammer-swing {
     0% {

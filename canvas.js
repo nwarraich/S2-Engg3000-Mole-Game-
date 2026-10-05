@@ -663,7 +663,7 @@ class Canvas extends LitElement {
       // Remove the flying helmet after the animation
       const helmetTimer = setTimeout(() => {
         this.helmetHitHoles = new Set(
-          [...this.helmetHitHoles].filter((i) => i !== holeIndex)
+          [...this.helmetHitHoles].filter((i) => i !== holeIndex),
         );
       }, 450);
 
@@ -772,12 +772,12 @@ class Canvas extends LitElement {
     }
 
     return html`<div class="shell-sidebar">
-    <div class="level-placeholder">${this.level}</div>
-    <score-board
-      .score=${this.molesWhacked}
-      .target=${this.level_targets[this.level - 1]}
-    ></score-board>
-  </div>`;
+      <div class="level-placeholder">${this.level}</div>
+      <score-board
+        .score=${this.molesWhacked}
+        .target=${this.level_targets[this.level - 1]}
+      ></score-board>
+    </div>`;
   }
 
   getSpawnDelay(level) {
@@ -857,11 +857,11 @@ class Canvas extends LitElement {
         this.sounds.play("alarm", 0.5);
       }
       return html`
-      <div class="deadzone-alarm">
-        <div class="deadzone-icon"></div>
-        <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
-      </div>
-    `;
+        <div class="deadzone-alarm">
+          <div class="deadzone-icon"></div>
+          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
+        </div>
+      `;
     }
     if (this.sounds.isPlaying("alarm")) {
       this.sounds.stop("alarm");
@@ -879,174 +879,186 @@ class Canvas extends LitElement {
 
   _controlsSideBar() {
     return html`<div
-    class="controls-sidebar ${this.isSettingsOpen ? "open" : "closed"}"
-  >
-    ${this.isSettingsOpen
+      class="controls-sidebar ${this.isSettingsOpen ? "open" : "closed"}"
+      @mouseenter=${() => this._hideHammer()}
+      @mouseleave=${() => this._showHammer()}
+    >
+      ${this.isSettingsOpen
         ? html`<button
-          class="collapse-settings-btn"
-          @click=${() => this._toggleSettingsView()}
-        ></button>`
+            class="collapse-settings-btn"
+            @click=${() => this._toggleSettingsView()}
+          ></button>`
         : ""}
-    ${this.isSettingsOpen
+      ${this.isSettingsOpen
         ? html`<div class="side-pane-view"><sensor-map></sensor-map></div>`
         : ""}
-    <div class="controls-buttons">
-      <div class="controls-column">
-        ${!this.playing && !this.gameOver
-        ? html`
-              <button class="start-btn" @click=${() => this.startGame()}>
-                <span>Play!</span>
-              </button>
-            `
-        : ""}
-        ${this.playing && !this.gameOver
-        ? html`
-              <button class="settings-btn" @click=${() => this.pauseGame()}>
-                <span class="${!this.pausedGame ? "pause" : "play"}"></span>
-              </button>
-              <button class="settings-btn" @click=${() => this.menu()}>
-                <span class="stop"></span>
-              </button>
-            `
-        : ""}
-      </div>
+      <div class="controls-buttons">
+        <div class="controls-column">
+          ${!this.playing && !this.gameOver
+            ? html`
+                <button class="start-btn" @click=${() => this.startGame()}>
+                  <span>Play!</span>
+                </button>
+              `
+            : ""}
+          ${this.playing && !this.gameOver
+            ? html`
+                <button class="settings-btn" @click=${() => this.pauseGame()}>
+                  <span class="${!this.pausedGame ? "pause" : "play"}"></span>
+                </button>
+                <button class="settings-btn" @click=${() => this.menu()}>
+                  <span class="stop"></span>
+                </button>
+              `
+            : ""}
+        </div>
 
-      <div class="game-controls">
-        ${!this.isSettingsOpen
-        ? html`<button
-              class="settings-sidebar-btn"
-              @click=${() => this._toggleSettingsView()}
-            ></button>`
-        : ""}
-        <span
-          class="link-icon ${this.hubConnected ? "on" : "off"}"
-          role="img"
-          aria-label=${this.hubConnected
-        ? "Sensor hub connected"
-        : "Sensor hub disconnected"}
-          title=${this.hubConnected
-        ? "Sensor hub connected"
-        : "Sensor hub disconnected"}
-        ></span>
-        <button
-          class="sound-btn ${this.isMuted ? "off" : "on"}"
-          @click=${() => this._toggleSound()}
-        ></button>
+        <div class="game-controls">
+          ${!this.isSettingsOpen
+            ? html`<button
+                class="settings-sidebar-btn"
+                @click=${() => this._toggleSettingsView()}
+              ></button>`
+            : ""}
+          <span
+            class="link-icon ${this.hubConnected ? "on" : "off"}"
+            role="img"
+            aria-label=${this.hubConnected
+              ? "Sensor hub connected"
+              : "Sensor hub disconnected"}
+            title=${this.hubConnected
+              ? "Sensor hub connected"
+              : "Sensor hub disconnected"}
+          ></span>
+          <button
+            class="sound-btn ${this.isMuted ? "off" : "on"}"
+            @click=${() => this._toggleSound()}
+          ></button>
+        </div>
       </div>
-    </div>
-  </div>`;
+    </div>`;
   }
 
   _footer() {
     return html`${this.playing
       ? html`
-        <div class="hint">
-          <div class="dot pulse"></div>
-          <p>Whack the moles before they hide!</p>
-          <div class="dot pulse"></div>
-        </div>
-      `
-      : !this.playing && !this.gameOver
-        ? html`
           <div class="hint">
-            <div class="dot faded"></div>
-            <p>The friendliest moles in the neighborhood.</p>
-            <div class="dot faded"></div>
+            <div class="dot pulse"></div>
+            <p>Whack the moles before they hide!</p>
+            <div class="dot pulse"></div>
           </div>
         `
+      : !this.playing && !this.gameOver
+        ? html`
+            <div class="hint">
+              <div class="dot faded"></div>
+              <p>The friendliest moles in the neighborhood.</p>
+              <div class="dot faded"></div>
+            </div>
+          `
         : ""}`;
+  }
+
+  timeUrgentTick(e) {
+    if (e.target !== e.currentTarget) return;
+    if (this.timeLeft <= 10 && !this.pausedGame && this.playing) {
+      this.sounds.play("countdown", 0.5);
+    }
   }
 
   render() {
     return html`
-    <div
-      class="shell-container"
-      @pointermove=${this._onPointerMove}
-      @pointerenter=${() => this._showHammer()}
-      @pointerleave=${() => this._hideHammer()}
-    >
-      ${this.pausedGame
-        ? html`<div class="paused-overlay">
-            <div>Paused</div>
-            ${!this.hubConnected
-            ? html`<div class="paused-reason">
-                  Sensor hub disconnected - reconnecting...
-                </div>`
-            : ""}
-          </div>`
-        : ""}
-      ${this.playing ? this.loadBar() : ""}
+      <div
+        class="shell-container"
+        @pointermove=${this._onPointerMove}
+        @pointerenter=${() => this._showHammer()}
+        @pointerleave=${() => this._hideHammer()}
+      >
+        ${this.pausedGame
+          ? html`<div class="paused-overlay">
+              <div>Paused</div>
+              ${!this.hubConnected
+                ? html`<div class="paused-reason">
+                    Sensor hub disconnected - reconnecting...
+                  </div>`
+                : ""}
+            </div>`
+          : ""}
+        ${this.playing ? this.loadBar() : ""}
 
-      <div class="game-shell">
-        ${this._dead_zone()}
-        ${this.playing
-        ? html`
-              <header class="stats">
-                <div class="stat-block left">
-                  <span class="stat-label"
-                    >Score
-                    <span
-                      class="best ${this.score > this.highScore
-            ? "beaten"
-            : ""}"
-                      >· Best
-                      ${formatScore(
-              Math.max(this.score, this.highScore),
-            )}</span
-                    ></span
-                  >
-                  <div class="score-stats">
-                    <div class="stat-value score">
-                      ${formatScore(this.score)}
-                    </div>
-                    ${this.streak >= 2
-            ? html`<div
-                          class="combo-badge ${this.streak < 4
-                ? "cool"
-                : this.streak < 8
-                  ? "warm"
-                  : "hot"}"
-                        >
-                          ×${getMultiplier(this.streak)} COMBO
-                        </div>`
-            : ""}
-                  </div>
-                  <div class="mole-progress">
-                    <span
-                      class="moles-left ${this.progressPenalty
-            ? "penalty-flash"
-            : ""}"
-                      >${this.level_targets[this.level - 1] -
-          this.molesWhacked}</span
+        <div class="game-shell">
+          ${this._dead_zone()}
+          ${this.playing
+            ? html`
+                <header class="stats">
+                  <div class="stat-block left">
+                    <span class="stat-label"
+                      >Score
+                      <span
+                        class="best ${this.score > this.highScore
+                          ? "beaten"
+                          : ""}"
+                        >· Best
+                        ${formatScore(
+                          Math.max(this.score, this.highScore),
+                        )}</span
+                      ></span
                     >
-                    to go!
+                    <div class="score-stats">
+                      <div class="stat-value score">
+                        ${formatScore(this.score)}
+                      </div>
+                      ${this.streak >= 2
+                        ? html`<div
+                            class="combo-badge ${this.streak < 4
+                              ? "cool"
+                              : this.streak < 8
+                                ? "warm"
+                                : "hot"}"
+                          >
+                            ×${getMultiplier(this.streak)} COMBO
+                          </div>`
+                        : ""}
+                    </div>
+                    <div class="mole-progress">
+                      <span
+                        class="moles-left ${this.progressPenalty
+                          ? "penalty-flash"
+                          : ""}"
+                        >${this.level_targets[this.level - 1] -
+                        this.molesWhacked}</span
+                      >
+                      to go!
+                    </div>
                   </div>
-                </div>
-                <div class="stat-block right">
-<span class="stat-label">Time Left</span>
+                  <div class="stat-block right">
+                    <span class="stat-label">Time Left</span>
 
-              <div
-                class=${this.timeLeft <= 5
-                ? "stat-value time time-critical"
-                : this.timeLeft <= 10
-                ? "stat-value time time-warning"
-                  : "stat-value time"}
-                >
-              ${formatTime(this.timeLeft)}
+                    <div
+                      class=${(this.timeLeft <= 5
+                        ? "stat-value time time-critical"
+                        : this.timeLeft <= 10
+                          ? "stat-value time time-warning"
+                          : "stat-value time") +
+                      (this.pausedGame ? " paused" : "")}
+                      @animationstart=${this.timeUrgentTick}
+                      @animationiteration=${this.timeUrgentTick}
+                    >
+                      ${formatTime(this.timeLeft)}
+                    </div>
+                  </div>
+                </header>
+              `
+            : html``}
+
+          <main class="board-wrap">
+            <div class="board">
+              ${HOLE_INDICES.map((i) => this._renderHole(i))}
             </div>
-          </div>
-              </header>
-            `
-        : html``}
+            <div class="blob blob-a"></div>
+            <div class="blob blob-b"></div>
 
-        <main class="board-wrap">
-          <div class="board">
-            ${HOLE_INDICES.map((i) => this._renderHole(i))}
-          </div>
-          <div class="blob blob-a"></div>
-          <div class="blob blob-b"></div>
-
-          <!--
+            <!--
           <div class="decor decor-tree-1"></div>
           <div class="decor decor-tree-2"></div>
           <div class="decor decor-tree-3"></div>
@@ -1055,59 +1067,59 @@ class Canvas extends LitElement {
           <div class="decor decor-bush-3"></div>
           <div class="decor decor-bush-4"></div>
           -->
-        </main>
+          </main>
 
-        ${hammerCursorTemplate()} ${this._footer()}
-        ${this.gameOver
-        ? html`
-              <div class="overlay">
-                <div class="overlay-card">
-                  <h2>${this.won ? "You Win!" : "Great Harvest!"}</h2>
-                  <p class="subtitle">
-                    ${this.won
-            ? `You cleared all ${this.level_targets.length} levels! Final tally:`
-            : html`You bashed ${this.whackedTotal} moles back into
-                        their cozy tunnels.`}
-                  </p>
-                  <div class="final-score">${formatScore(this.score)}</div>
-                  <p class="final-best ${this.newBest ? "new" : ""}">
-                    ${this.newBest
-            ? "New best!"
-            : `Best: ${formatScore(this.highScore)}`}
-                  </p>
-                  <button class="play-again" @click=${() => this.startGame()}>
-                    Play Again
-                  </button>
-                  <div class="dot faded"></div>
-                  <button class="play-again" @click=${() => this.menu()}>
-                    Menu
-                  </button>
+          ${hammerCursorTemplate()} ${this._footer()}
+          ${this.gameOver
+            ? html`
+                <div class="overlay">
+                  <div class="overlay-card">
+                    <h2>${this.won ? "You Win!" : "Great Harvest!"}</h2>
+                    <p class="subtitle">
+                      ${this.won
+                        ? `You cleared all ${this.level_targets.length} levels! Final tally:`
+                        : html`You bashed ${this.whackedTotal} moles back into
+                          their cozy tunnels.`}
+                    </p>
+                    <div class="final-score">${formatScore(this.score)}</div>
+                    <p class="final-best ${this.newBest ? "new" : ""}">
+                      ${this.newBest
+                        ? "New best!"
+                        : `Best: ${formatScore(this.highScore)}`}
+                    </p>
+                    <button class="play-again" @click=${() => this.startGame()}>
+                      Play Again
+                    </button>
+                    <div class="dot faded"></div>
+                    <button class="play-again" @click=${() => this.menu()}>
+                      Menu
+                    </button>
+                  </div>
                 </div>
-              </div>
-            `
-        : ""}
-        ${this.countdownVal >= 0 && !this.pausedGame
-        ? html`
-              <div class="overlay countdown-overlay">
-                <div
-                  class="countdown-number ${this.countdownVal === 0
-            ? "go"
-            : ""}"
-                >
-                  ${this.countdownVal === 0 ? "GO!" : this.countdownVal}
+              `
+            : ""}
+          ${this.countdownVal >= 0 && !this.pausedGame
+            ? html`
+                <div class="overlay countdown-overlay">
+                  <div
+                    class="countdown-number ${this.countdownVal === 0
+                      ? "go"
+                      : ""}"
+                  >
+                    ${this.countdownVal === 0 ? "GO!" : this.countdownVal}
+                  </div>
                 </div>
-              </div>
-            `
-        : ""}
+              `
+            : ""}
 
-        <div class="bg-blobs">
-          <div class="bg-blob-1"></div>
-          <div class="bg-blob-2"></div>
+          <div class="bg-blobs">
+            <div class="bg-blob-1"></div>
+            <div class="bg-blob-2"></div>
+          </div>
         </div>
+        ${this._controlsSideBar()}
       </div>
-      ${this._controlsSideBar()}
-    </div>
-  `;
+    `;
   }
 
   getHighScore() {
@@ -1136,74 +1148,74 @@ class Canvas extends LitElement {
     const isLocked = this.playing && !getOpenHoles(this.level).includes(i);
 
     return html`
-    <button
-      class="hole${isLocked ? " locked" : ""}"
-      ?disabled=${!isActive}
-      aria-label=${isActive ? "Whack the mole" : "Empty hole"}
-      @click=${() => this.whack(i)}
-      @mouseenter=${() => {
-        if (this.mode2D) {
-          return;
-        }
-        this.whack(i);
-      }}
-    >
-      <div class="hole-inner">
-        ${isBomb
-        ? html`
-              <div class="bomb">
-                <img src="./media/bomb.png" alt="Bomb" />
-              </div>
-            `
-        : ""}
+      <button
+        class="hole${isLocked ? " locked" : ""}"
+        ?disabled=${!isActive}
+        aria-label=${isActive ? "Whack the mole" : "Empty hole"}
+        @click=${() => this.whack(i)}
+        @mouseenter=${() => {
+          if (this.mode2D) {
+            return;
+          }
+          this.whack(i);
+        }}
+      >
+        <div class="hole-inner">
+          ${isBomb
+            ? html`
+                <div class="bomb">
+                  <img src="./media/bomb.png" alt="Bomb" />
+                </div>
+              `
+            : ""}
 
-        <div class=${moleClass}>
-          ${showHelmet
-        ? html`
-      <img
-        class="helmet ${helmetHit ? "helmet-hit" : ""}"
-        src="./media/pirate.png"
-        alt="Pirate Helmet"
-      />
-    `
-        : ""}
-          <div class="eyes"><span></span><span></span></div>
-          <div class="nose"></div>
+          <div class=${moleClass}>
+            ${showHelmet
+              ? html`
+                  <img
+                    class="helmet ${helmetHit ? "helmet-hit" : ""}"
+                    src="./media/pirate.png"
+                    alt="Pirate Helmet"
+                  />
+                `
+              : ""}
+            <div class="eyes"><span></span><span></span></div>
+            <div class="nose"></div>
+          </div>
+
+          ${isHit && !isBombHit
+            ? html`
+                <div class="dust">
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                </div>
+                <div class="score-float">
+                  +${this._hitPoints[i] || POINTS_PER_HIT}
+                </div>
+              `
+            : ""}
+          ${isBombHit
+            ? html`
+                <div class="dust bomb-dust">
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                  <span class="speck"></span>
+                </div>
+                <div class="bomb-score-float">-20</div>
+              `
+            : ""}
         </div>
-
-        ${isHit && !isBombHit
-        ? html`
-              <div class="dust">
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-              </div>
-              <div class="score-float">
-                +${this._hitPoints[i] || POINTS_PER_HIT}
-              </div>
-            `
-        : ""}
-        ${isBombHit
-        ? html`
-              <div class="dust bomb-dust">
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-                <span class="speck"></span>
-              </div>
-              <div class="bomb-score-float">-20</div>
-            `
-        : ""}
-      </div>
-    </button>
-  `;
+      </button>
+    `;
   }
 }
 
