@@ -5,6 +5,7 @@ import { hammerCursorTemplate } from "./hammer-cursor.js";
 import { SoundManager } from "./sound-manager.js";
 
 var GAME_DURATION = 30;
+var LEVEL_1_DURATION = 90; // longer first level so new players can settle in
 var TOTAL_HOLES = 9;
 var POINTS_PER_HIT = 10;
 var BOMB_PENALTY = 20;
@@ -105,7 +106,7 @@ class Canvas extends LitElement {
     this.level_targets = [10, 15, 25, 35, 45];
     this.molesWhacked = 0;
     this.whackedTotal = 0;
-    this.timeLeft = GAME_DURATION;
+    this.timeLeft = LEVEL_1_DURATION;
 
     this.mode2D = false;
     this.playing = false;
@@ -320,7 +321,7 @@ class Canvas extends LitElement {
     this.streak = 0;
     this.molesWhacked = 0;
     this.whackedTotal = 0;
-    this.timeLeft = GAME_DURATION;
+    this.timeLeft = LEVEL_1_DURATION;
     this.activeHoles = new Set();
     this.hitEffects = {};
     this.bombHoles = new Set();
@@ -836,7 +837,7 @@ class Canvas extends LitElement {
   // so level 1 gives a walking player time to step across one lane (~1 s)
   // plus sensor-to-screen latency, and later levels tighten it.
   getHideDelay(level) {
-    const MIN_BASE = 2600;
+    const MIN_BASE = 3600;
     const MAX_BASE = 1200;
     const MIN_RANGE = 600;
     const MAX_RANGE = 300;
