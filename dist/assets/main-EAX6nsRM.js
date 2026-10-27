@@ -150,6 +150,50 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     color: var(--primary);
   }
 
+  .stat-value.time-warning {
+    color: #ff5a00;
+    animation: timer-warning 1s ease-out infinite;
+  }
+
+  .stat-value.time-critical {
+    color: #ff1744;
+    animation: timer-critical 0.4s ease-in-out infinite;
+  }
+
+  .stat-value.time.paused {
+    animation-play-state: paused;
+  }
+
+  /* The pop (peak scale) sits at 0% so it lines up with animationstart /
+     animationiteration, which is when timeUrgentTick() plays the tick.
+     Warning snaps to the peak and settles, then holds, so the pop reads as
+     one beat; at 1s it also lands with each second of the countdown. */
+  @keyframes timer-warning {
+    0% {
+      transform: scale(1.1);
+    }
+
+    35%,
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes timer-critical {
+    0%,
+    100% {
+      transform: scale(1.1);
+    }
+
+    30% {
+      transform: scale(1.06);
+    }
+
+    60% {
+      transform: scale(1);
+    }
+  }
+
   .progress-level {
     background: url("./media/star_icon.png");
     background-repeat: no-repeat;
@@ -172,7 +216,10 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
 
     background: red;
     width: 100%;
-    max-width: 30rem;
+    /* The board is square, so cap its width by the window height too:
+       otherwise a short window clips the bottom rows. ~300px is what the
+       stats header, hint and controls take up vertically. */
+    max-width: min(30rem, max(220px, calc(100dvh - 300px)));
     border-radius: 2.5rem;
     padding: 24px;
     box-sizing: border-box;
@@ -199,7 +246,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     width: 100%;
     align-items: flex-end;
     justify-content: center;
-    overflow: hidden;
+    overflow: visible;
     border: none;
     padding: 0;
     cursor: none;
@@ -213,6 +260,11 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
   }
   .hole:active:not(:disabled) {
     transform: scale(0.95);
+  }
+  /* Not in play yet at this level (see LEVEL_OPEN_HOLES in canvas.js). */
+  .hole.locked {
+    opacity: 0.2;
+    filter: grayscale(1);
   }
 
   .hole-inner {
@@ -234,7 +286,10 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     align-items: center;
     border-radius: 50% 50% 0 0;
     background: var(--mole);
-    padding-top: 16px;
+    /* Face features below are sized in cqw (% of this mole's width), so the
+       eyes and nose scale with the mole instead of staying a fixed pixel
+       size and drifting up its face on narrow screens. */
+    container-type: inline-size;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
 
     transform-origin: top center;
@@ -244,7 +299,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     opacity: 0;
 
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible; /* Allows mole to pop above the hole boundary */
     z-index: 1;
   }
   .mole.up,
@@ -263,20 +318,43 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     animation: mole-hide 0.28s ease-in both;
   }
 
+  /* ---------- Pirate Helmet ---------- */
+
+  .helmet {
+    position: absolute;
+    width: 42px;
+    height: auto;
+
+    left: 50%;
+    top: -18px;
+
+    transform: translateX(-50%);
+
+    object-fit: contain;
+    pointer-events: none;
+
+    z-index: 10;
+  }
+
+  .helmet-hit {
+    animation: helmet-knockoff 0.45s ease-out both;
+  }
+
   .eyes {
     display: flex;
-    gap: 8px;
+    gap: 15cqw;
+    margin-top: 30cqw;
   }
   .eyes span {
-    width: 6px;
-    height: 6px;
+    width: 12cqw;
+    height: 12cqw;
     border-radius: 50%;
     background: color-mix(in srgb, var(--foreground) 80%, transparent);
   }
   .nose {
-    margin-top: 8px;
-    width: 12px;
-    height: 8px;
+    margin-top: 15cqw;
+    width: 23cqw;
+    height: 15cqw;
     border-radius: 50%;
     background: var(--mole-nose);
   }
@@ -517,6 +595,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     justify-content: center;
     gap: 8px;
     box-sizing: border-box;
+    cursor: default;
   }
   /* Closed state: a subtle rounded backing so the control cluster reads as
      a single pill at the bottom of the board. */
@@ -618,6 +697,30 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     height: 30px;
     cursor: pointer;
     flex: none;
+  }
+  /* Hub link status, styled to match the sound button next to it. */
+  .link-icon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 50%;
+    background-color: white;
+    background-size: 70%;
+    background-repeat: no-repeat;
+    background-position: center 60%;
+  }
+  .link-icon.on {
+    background-image: url("./media/cone.png");
+  }
+  .link-icon.off {
+    background-image: url("./media/discon.png");
+  }
+  .paused-overlay .paused-reason {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    text-shadow: none;
+    margin-top: 12px;
   }
   .sound-btn.on {
     background-image: url("./media/soundOn.jpg");
@@ -739,7 +842,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 1002;
+    z-index: 9998;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -882,6 +985,26 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     100% {
       transform: translateY(0%) scale(0.65);
       opacity: 0; /* Fade out as he tucks back in */
+    }
+  }
+
+  @keyframes helmet-knockoff {
+    0% {
+      transform: translateX(-50%) translateY(0) rotate(0deg);
+      opacity: 1;
+    }
+
+    15% {
+      transform: translateX(-50%) translateY(0) rotate(-10deg);
+    }
+
+    35% {
+      transform: translateX(-50%) translateY(-10px) rotate(15deg);
+    }
+
+    100% {
+      transform: translateX(-50%) translateY(-100px) rotate(45deg);
+      opacity: 0;
     }
   }
 
@@ -1032,6 +1155,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     z-index: 1000;
 
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
 
@@ -1375,7 +1499,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
     font-weight: 800;
     font-size: 0.95rem;
     letter-spacing: 0.5px;
-    margin-bottom: 6px;
+    margin-top: 6px;
     text-shadow:
       0 0 6px rgba(0, 0, 0, 0.9),
       0 0 2px red;
@@ -1695,19 +1819,21 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
         </svg>
       </div>
     </div>
-  `}var d=n((()=>{r()})),f,p=n((()=>{f=class{constructor(){let e=window.AudioContext||window.webkitAudioContext;this.ctx=new e,this.buffers=new Map,this.activeSources=new Map,this.masterGain=this.ctx.createGain(),this.masterGain.connect(this.ctx.destination)}unlock(){this.ctx.state===`suspended`&&this.ctx.resume()}async loadSounds(e){let t=Object.entries(e);await Promise.all(t.map(async([e,t])=>{try{let n=await(await fetch(t)).arrayBuffer(),r=await this.ctx.decodeAudioData(n);this.buffers.set(e,r)}catch(t){console.error(`Failed to load sound: ${e}`,t)}}))}setVolume(e){this.unlock(),this.masterGain.gain.setValueAtTime(e,this.ctx.currentTime)}async play(e,t=1){this.ctx.state===`suspended`&&await this.ctx.resume();let n=this.buffers.get(e);if(!n)return;this.activeSources.has(e)&&this.stop(e);let r=this.ctx.createBufferSource(),i=this.ctx.createGain();r.buffer=n,i.gain.setValueAtTime(t,this.ctx.currentTime),r.connect(i),i.connect(this.masterGain),this.activeSources.set(e,r),r.onended=()=>{this.activeSources.delete(e)},r.start(0)}stop(e){let t=this.activeSources.get(e);if(t){try{t.stop(),t.disconnect()}catch{}this.activeSources.delete(e)}}isPlaying(e){return this.activeSources.has(e)}}})),m=o((()=>{r(),c(),l(),d(),p();var t=30,n=9,a=10,o=20,m=Array.from({length:n},(e,t)=>t),h=[{streak:15,mult:20},{streak:8,mult:15},{streak:4,mult:6},{streak:3,mult:3},{streak:2,mult:2},{streak:0,mult:1}];function g(e){return h.find(t=>e>=t.streak).mult}function _(e){return e<=1?0:.05+.15000000000000002*Math.min(1,Math.max(0,(e-2)/3))**1.5}function v(e){let t=Math.max(0,Math.ceil(e)),n=Math.floor(t/60),r=t%60;return`${n}:${String(r).padStart(2,`0`)}`}function y(e){return e.toLocaleString()}var b=class extends i{static properties={level:{type:Number,state:!0},score:{type:Number,state:!0},highScore:{type:Number,state:!0},newBest:{type:Boolean,state:!0},level_targets:{type:[Number],state:!0},molesWhacked:{type:Number,state:!0},whackedTotal:{type:Number,state:!0},timeLeft:{type:Number,state:!0},mode2D:{type:Boolean,state:!1},playing:{type:Boolean,state:!0},pausedGame:{type:Boolean,state:!0},nextLevel:{type:Boolean,state:!0},gameOver:{type:Boolean,state:!0},activeHoles:{type:Object,state:!0},bombHoles:{type:Object,state:!0},hitEffects:{type:Object,state:!0},countdownVal:{type:Number,state:!0},streak:{type:Number,state:!0},won:{type:Boolean,state:!0},deadzoneAlert:{type:Boolean,state:!0},progressPenalty:{type:Boolean,state:!0},isSettingsOpen:{type:Boolean,state:!0},isMuted:{type:Boolean,state:!0}};constructor(){super(),this.level=1,this.score=0,this.highScore=this.getHighScore(),this.newBest=!1,this.level_targets=[10,15,25,35,45],this.molesWhacked=0,this.whackedTotal=0,this.timeLeft=t,this.mode2D=!1,this.playing=!1,this.pausedGame=!1,this.nextLevel=!1,this.gameOver=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this._hitPoints={},this.countdownVal=-1,this.deadzoneAlert=!1,this.isSettingsOpen=!1,this.isMuted=!1,this.progressPenalty=!1,this._penaltyTimeout=null,this._tickInterval=null,this._spawnTimeout=null,this._hideTimeouts=new Set,this._hitTimeouts=new Set,this._hammerOuter=null,this._hammerIcon=null,this._onPointerMove=e=>this._updateHammerPosition(e),this.sounds=new f,this.sounds.loadSounds({escape:`./fx/escape.wav`,explode:`./fx/explode.wav`,hit:`./fx/hit.wav`,levelup:`./fx/level_up.wav`,pop:`./fx/pop.wav`,countdown:`./fx/countdown.wav`,go:`./fx/GO_2.wav`})}static styles=s;firstUpdated(){this._hammerOuter=this.renderRoot.getElementById(`hammer`),this._hammerIcon=this.renderRoot.getElementById(`hammer-icon`),this._hammerIcon?.addEventListener(`animationend`,()=>{this._hammerIcon.classList.remove(`swing`)})}_getLevelProgress(e){let t=this.level_targets.length;return Math.min(1,Math.max(0,(e-1)/(t-1)))}connectedCallback(){super.connectedCallback(),this._initWebSocket();let e=()=>{this.sounds.unlock(),window.removeEventListener(`pointerdown`,e),window.removeEventListener(`keydown`,e)};window.addEventListener(`pointerdown`,e),window.addEventListener(`keydown`,e)}_initWebSocket(){this._ws=new WebSocket(`ws://192.168.4.1:8080`),this._ws.onopen=()=>{console.log(`🎮 Connected to local Whack-A-Mole ESP32 Server!`)},this._ws.onmessage=e=>{try{let t=JSON.parse(e.data);if(t.deadzone!==void 0&&(this.deadzoneAlert=!!t.deadzone),t.col!==void 0&&t.row!==void 0){let e=(t.row-1)*3+t.col;console.log(`⚡ ESP32 Sensor Hit! Col: ${t.col}, Row: ${t.row} -> Hole Index: ${e}`),this._moveHammerToHole(e),this.whack(e)}}catch(e){console.error(`Failed to parse WebSocket message:`,e)}},this._ws.onclose=()=>{console.warn(`WebSocket disconnected. Retrying in 3 seconds...`),setTimeout(()=>this._initWebSocket(),3e3)}}disconnectedCallback(){super.disconnectedCallback(),this._clearAllTimers(),this._ws&&this._ws.close()}_updateHammerPosition(e){this._hammerOuter&&(this._hammerOuter.style.transform=`translate3d(${e.clientX+20}px, ${e.clientY+40}px, 0)`)}_showHammer(){this._hammerIcon?.classList.add(`visible`)}_hideHammer(){this._hammerIcon?.classList.remove(`visible`)}_swingHammer(){!this._hammerIcon||!this.playing||(this._hammerIcon.classList.remove(`swing`),this._hammerIcon.offsetWidth,this._hammerIcon.classList.add(`swing`))}_clearAllTimers(){clearInterval(this._tickInterval),clearTimeout(this._spawnTimeout),this._hideTimeouts.forEach(e=>clearTimeout(e)),this._hitTimeouts.forEach(e=>clearTimeout(e)),this._hideTimeouts.clear(),this._hitTimeouts.clear(),(this.renderRoot?.querySelector(`.board`))?.classList.remove(`shake`),clearTimeout(this._penaltyTimeout),this.progressPenalty=!1}startGame(){this._clearAllTimers(),this.score=0,this.level=1,this.streak=0,this.molesWhacked=0,this.whackedTotal=0,this.timeLeft=t,this.activeHoles=new Set,this.hitEffects={},this.bombHoles=new Set,this.gameOver=!1,this.won=!1,this.playing=!0,this._tickInterval=setInterval(()=>this._tick(),1e3),this._spawnTimeout=setTimeout(()=>this._spawnMole(),400),this.sounds.unlock(),this.highScore=this.getHighScore(),this.newBest=!1}pauseGame(){if(this.pausedGame=!this.pausedGame,!this.pausedGame){let e=this.getSpawnDelay(this.level);this._spawnTimeout=setTimeout(()=>this._spawnMole(),e)}}pauseGame(){if(this.pausedGame=!this.pausedGame,!this.pausedGame){let e=this.getSpawnDelay(this.level);this._spawnTimeout=setTimeout(()=>this._spawnMole(),e)}}_switchMode(){this.mode2D=!this.mode2D,this.dispatchEvent(new CustomEvent(`toggle-change`,{detail:{checked:this.mode2D},bubbles:!0,composed:!0}))}menu(){this._clearAllTimers(),this.score=0,this.gameOver=!1,this.playing=!1,this.won=!1,this.level=1,this.streak=0,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this.molesWhacked=0,this.whackedTotal=0,this.pausedGame=!1}_countdownTick(){this.countdownVal>0?(--this.countdownVal,this.countdownVal===0?this.sounds.play(`go`,.8):this.sounds.play(`countdown`)):(clearInterval(this._tickInterval),this.countdownVal=-1,this._tickInterval=setInterval(()=>this._tick(),1e3),this._spawnTimeout=setTimeout(()=>this._spawnMole(),400))}_tick(){if(this.pausedGame)return;let e=this.timeLeft-1;e<=0?(this.timeLeft=0,this._endGame()):this.timeLeft=e}_endGame(){this.playing=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this.gameOver=!0,this.pausedGame=!1,this.streak=0,this._clearAllTimers(),this.saveScore(this.score)}_winGame(){this.playing=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this.won=!0,this.gameOver=!0,this.pausedGame=!1,this.streak=0,this._clearAllTimers(),this.saveScore(this.score)}_spawnMole(){if(!this.playing||this.nextLevel||this.pausedGame)return;if(this.activeHoles.size<n){let e=m.filter(e=>!this.activeHoles.has(e));if(e.length>0){let t=e[Math.floor(Math.random()*e.length)],n=new Set(this.activeHoles);if(n.add(t),this.activeHoles=n,Math.random()<_(this.level)){let e=new Set(this.bombHoles);e.add(t),this.bombHoles=e}}this.sounds.play(`pop`)}let e=this.getHideDelay(this.level),t=setTimeout(()=>{if(this._hideTimeouts.delete(t),!this.playing||this.nextLevel)return;let e=new Set,n=new Set,r=this.getEscapeChance(this.level);this.activeHoles.forEach(t=>{this.bombHoles.has(t)||(Math.random()>=r?e.add(t):(this._escapingHoles=this._escapingHoles||new Set,this._escapingHoles.add(t),this.streak=0,this.sounds.play(`escape`),setTimeout(()=>this._escapingHoles?.delete(t),400)))}),this.activeHoles=e,this.bombHoles=n},e);this._hideTimeouts.add(t);let r=this.getSpawnDelay(this.level);this._spawnTimeout=setTimeout(()=>this._spawnMole(),r)}_screenShake(){let e=this.renderRoot.querySelector(`.board`);e&&(e.classList.remove(`shake`),e.offsetWidth,e.classList.add(`shake`),e.addEventListener(`animationend`,()=>{e.classList.remove(`shake`)},{once:!0}))}_shakeSidebar(){let e=this.renderRoot.querySelector(`.shell-sidebar`);e&&(e.classList.remove(`shake-penalty`),e.offsetWidth,e.classList.add(`shake-penalty`),e.addEventListener(`animationend`,()=>e.classList.remove(`shake-penalty`),{once:!0}))}whack(e){if(this._reachedMax()&&this._winGame(),!this.playing||!this.activeHoles.has(e)||this.nextLevel||this.countdownVal>=0||this.pausedGame)return;let t=this.bombHoles.has(e),n=this.renderRoot.querySelectorAll(`.hole`)[e];if(n&&this._hammerOuter){let e=n.getBoundingClientRect();if(e.width>0&&e.height>0){let t=e.left+e.width/2,n=e.top+e.height/2;this._hammerOuter.style.transform=`translate3d(${t}px, ${n}px, 0)`,this._showHammer()}}if(this._swingHammer(),t){let t=new Set(this.activeHoles);t.delete(e),this.activeHoles=t,this.score=Math.max(0,this.score-o),this.molesWhacked=Math.max(0,this.molesWhacked-2),this.streak=0,this._screenShake(),this._shakeSidebar(),this.sounds.play(`explode`),this.progressPenalty=!1,clearTimeout(this._penaltyTimeout),this.updateComplete.then(()=>{this.progressPenalty=!0,this._penaltyTimeout=setTimeout(()=>{this.progressPenalty=!1},600)}),this.hitEffects={...this.hitEffects,[e]:{time:Date.now(),isBomb:!0}};let n=setTimeout(()=>{this._hitTimeouts.delete(n);let t=new Set(this.bombHoles);t.delete(e),this.bombHoles=t;let r={...this.hitEffects};delete r[e],this.hitEffects=r},800);this._hitTimeouts.add(n);return}this.sounds.play(`hit`);let r=new Set(this.activeHoles);r.delete(e),this.activeHoles=r,this.streak+=1,this.molesWhacked+=1,this.whackedTotal+=1;let i=a*g(this.streak);this.score+=i,this._hitPoints[e]=i,this.updateComplete.then(()=>this._pulseCombo()),this.hitEffects={...this.hitEffects,[e]:Date.now(),points:i},this.level<=this.level_targets.length&&this.molesWhacked>=this.level_targets[this.level-1]&&(this.nextLevel=!0);let s=setTimeout(()=>{this._hitTimeouts.delete(s);let t={...this.hitEffects};delete t[e],this.hitEffects=t,delete this._hitPoints[e]},800);this._hitTimeouts.add(s)}_moveHammerToHole(e){let t=this.renderRoot.querySelectorAll(`.hole`)[e];if(t&&this._hammerOuter){let e=t.getBoundingClientRect();if(e.width>0&&e.height>0){let t=e.left+e.width/2,n=e.top+e.height/2;this._hammerOuter.style.transform=`translate3d(${t}px, ${n}px, 0)`,this._showHammer()}}}_reachedMax(){return this.level>this.level_targets.length}_pulseCombo(){let e=this.renderRoot.querySelector(`.combo-badge`);e&&(e.classList.remove(`combo-pop`),e.offsetWidth,e.classList.add(`combo-pop`))}loadBar(){if(this.playing||(this._clearAllTimers(),this.nextLevel=!1),this.nextLevel){if(this.levelUp(),this.nextLevel=!1,this.gameOver)return this.loadBar();clearInterval(this._tickInterval),clearTimeout(this._spawnTimeout),this.activeHoles=new Set,this.countdownVal=3,this.sounds.play(`countdown`),this._tickInterval=setInterval(()=>{this._countdownTick()},1e3)}return e`<div class="shell-sidebar">
+  `}var d=n((()=>{r()})),f,p=n((()=>{f=class{constructor(){let e=window.AudioContext||window.webkitAudioContext;this.ctx=new e,this.buffers=new Map,this.activeSources=new Map,this.masterGain=this.ctx.createGain(),this.masterGain.connect(this.ctx.destination)}unlock(){this.ctx.state===`suspended`&&this.ctx.resume()}async loadSounds(e){let t=Object.entries(e);await Promise.all(t.map(async([e,t])=>{try{let n=await(await fetch(t)).arrayBuffer(),r=await this.ctx.decodeAudioData(n);this.buffers.set(e,r)}catch(t){console.error(`Failed to load sound: ${e}`,t)}}))}setVolume(e){this.unlock(),this.masterGain.gain.setValueAtTime(e,this.ctx.currentTime)}async play(e,t=1){this.ctx.state===`suspended`&&await this.ctx.resume();let n=this.buffers.get(e);if(!n)return;this.activeSources.has(e)&&this.stop(e);let r=this.ctx.createBufferSource(),i=this.ctx.createGain();r.buffer=n,i.gain.setValueAtTime(t,this.ctx.currentTime),r.connect(i),i.connect(this.masterGain),this.activeSources.set(e,r),r.onended=()=>{this.activeSources.delete(e)},r.start(0)}stop(e){let t=this.activeSources.get(e);if(t){try{t.stop(),t.disconnect()}catch{}this.activeSources.delete(e)}}isPlaying(e){return this.activeSources.has(e)}}})),m=o((()=>{r(),c(),l(),d(),p();var t=30,n=9,a=10,o=20,m=2e3,h=Array.from({length:n},(e,t)=>t),g=[4,1,3,5,7,0,2,6,8],_=[5,6,7,8,9],v=[2,2,3,3,4];function y(e){return Math.min(Math.max(e,1),_.length)-1}function b(e){return g.slice(0,_[y(e)])}function x(e){return v[y(e)]}var S=[{streak:15,mult:20},{streak:8,mult:15},{streak:4,mult:6},{streak:3,mult:3},{streak:2,mult:2},{streak:0,mult:1}];function C(e){return S.find(t=>e>=t.streak).mult}function w(e){return e<=1?0:.05+.15000000000000002*Math.min(1,Math.max(0,(e-2)/3))**1.5}function T(e){let t=Math.max(0,Math.ceil(e)),n=Math.floor(t/60),r=t%60;return`${n}:${String(r).padStart(2,`0`)}`}function E(e){return e.toLocaleString()}var D=class extends i{static properties={level:{type:Number,state:!0},score:{type:Number,state:!0},highScore:{type:Number,state:!0},newBest:{type:Boolean,state:!0},level_targets:{type:[Number],state:!0},molesWhacked:{type:Number,state:!0},whackedTotal:{type:Number,state:!0},timeLeft:{type:Number,state:!0},mode2D:{type:Boolean,state:!1},playing:{type:Boolean,state:!0},pausedGame:{type:Boolean,state:!0},nextLevel:{type:Boolean,state:!0},gameOver:{type:Boolean,state:!0},activeHoles:{type:Object,state:!0},bombHoles:{type:Object,state:!0},helmetHoles:{type:Object,state:!0},helmetHitHoles:{type:Object,state:!0},hitEffects:{type:Object,state:!0},countdownVal:{type:Number,state:!0},streak:{type:Number,state:!0},won:{type:Boolean,state:!0},deadzoneAlert:{type:Boolean,state:!0},progressPenalty:{type:Boolean,state:!0},isSettingsOpen:{type:Boolean,state:!0},isMuted:{type:Boolean,state:!0},hubConnected:{type:Boolean,state:!0}};constructor(){super(),this.level=1,this.score=0,this.highScore=this.getHighScore(),this.newBest=!1,this.level_targets=[10,15,25,35,45],this.molesWhacked=0,this.whackedTotal=0,this.timeLeft=t,this.mode2D=!1,this.playing=!1,this.pausedGame=!1,this.nextLevel=!1,this.gameOver=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.helmetHoles=new Set,this.helmetHitHoles=new Set,this.hitEffects={},this._hitPoints={},this.countdownVal=-1,this.deadzoneAlert=!1,this.isSettingsOpen=!1,this.isMuted=!1,this.hubConnected=!1,this._lastHubMsgAt=0,this._linkWatchdog=null,this.progressPenalty=!1,this._penaltyTimeout=null,this._tickInterval=null,this._spawnTimeout=null,this._hideTimeouts=new Set,this._hitTimeouts=new Set,this._moleTimers=new Map,this._hammerOuter=null,this._hammerIcon=null,this._onPointerMove=e=>this._updateHammerPosition(e),this.sounds=new f,this.sounds.loadSounds({escape:`./fx/escape.wav`,explode:`./fx/explode.wav`,hit:`./fx/hit.wav`,levelup:`./fx/level_up.wav`,pop:`./fx/pop.wav`,countdown:`./fx/countdown.wav`,go:`./fx/GO_2.wav`,alarm:`./fx/alarm.wav`,helmet:`./fx/pirateHat.wav`})}static styles=s;firstUpdated(){this._hammerOuter=this.renderRoot.getElementById(`hammer`),this._hammerIcon=this.renderRoot.getElementById(`hammer-icon`),this._hammerIcon?.addEventListener(`animationend`,()=>{this._hammerIcon.classList.remove(`swing`)})}_getLevelProgress(e){let t=this.level_targets.length;return Math.min(1,Math.max(0,(e-1)/(t-1)))}connectedCallback(){super.connectedCallback(),this._initWebSocket(),this._startLinkWatchdog();let e=()=>{this.sounds.unlock(),window.removeEventListener(`pointerdown`,e),window.removeEventListener(`keydown`,e)};window.addEventListener(`pointerdown`,e),window.addEventListener(`keydown`,e)}_initWebSocket(){this._ws=new WebSocket(`ws://192.168.4.1:8080`),this._ws.onopen=()=>{console.log(`🎮 Connected to local Whack-A-Mole ESP32 Server!`),this._lastHubMsgAt=performance.now()},this._ws.onmessage=e=>{this._lastHubMsgAt=performance.now(),this.hubConnected||this._setHubConnected(!0);try{let t=JSON.parse(e.data);if(t.deadzone!==void 0&&(this.deadzoneAlert=!!t.deadzone),t.col!==void 0&&t.row>=1){let e=(t.row-1)*3+t.col;console.log(`⚡ ESP32 Sensor Hit! Col: ${t.col}, Row: ${t.row} -> Hole Index: ${e}`),this._moveHammerToHole(e),this.whack(e)}}catch(e){console.error(`Failed to parse WebSocket message:`,e)}},this._ws.onclose=()=>{console.warn(`WebSocket disconnected. Retrying in 3 seconds...`),this._setHubConnected(!1),setTimeout(()=>this._initWebSocket(),3e3)}}_startLinkWatchdog(){clearInterval(this._linkWatchdog),this._linkWatchdog=setInterval(()=>{if(this._ws?.readyState!==WebSocket.OPEN||performance.now()-this._lastHubMsgAt<m)return;console.warn(`Hub silent for 2 s - treating link as lost, reconnecting...`),this._setHubConnected(!1);let e=this._ws;e.onopen=e.onmessage=e.onclose=null,e.close(),this._initWebSocket()},500)}_setHubConnected(e){this.hubConnected!==e&&(this.hubConnected=e,console.log(`[link] hub ${e?`connected`:`lost`} at t=${performance.now().toFixed(0)}ms`),e||(this.deadzoneAlert=!1,this.playing&&!this.pausedGame&&!this.gameOver&&this.pauseGame()))}disconnectedCallback(){super.disconnectedCallback(),this._clearAllTimers(),clearInterval(this._linkWatchdog),this._ws&&this._ws.close()}_updateHammerPosition(e){this._hammerOuter&&(this._hammerOuter.style.transform=`translate3d(${e.clientX+20}px, ${e.clientY+40}px, 0)`)}_showHammer(){this._hammerIcon?.classList.add(`visible`)}_hideHammer(){this._hammerIcon?.classList.remove(`visible`)}_swingHammer(){!this._hammerIcon||!this.playing||(this._hammerIcon.classList.remove(`swing`),this._hammerIcon.offsetWidth,this._hammerIcon.classList.add(`swing`))}_clearAllTimers(){clearInterval(this._tickInterval),clearTimeout(this._spawnTimeout),this._hideTimeouts.forEach(e=>clearTimeout(e)),this._hitTimeouts.forEach(e=>clearTimeout(e)),this._hideTimeouts.clear(),this._hitTimeouts.clear(),this._moleTimers.clear(),(this.renderRoot?.querySelector(`.board`))?.classList.remove(`shake`),clearTimeout(this._penaltyTimeout),this.progressPenalty=!1,this.countdownVal=-1}startGame(){this._clearAllTimers(),this.score=0,this.level=1,this.streak=0,this.molesWhacked=0,this.whackedTotal=0,this.timeLeft=t,this.activeHoles=new Set,this.hitEffects={},this.bombHoles=new Set,this.helmetHoles=new Set,this.helmetHitHoles=new Set,this.gameOver=!1,this.won=!1,this.playing=!0,this._tickInterval=setInterval(()=>this._tick(),1e3),this._spawnTimeout=setTimeout(()=>this._spawnMole(),400),this.sounds.unlock(),this.highScore=this.getHighScore(),this.newBest=!1}pauseGame(){if(this.pausedGame=!this.pausedGame,this.countdownVal>=0){clearInterval(this._tickInterval),this.pausedGame||(this._tickInterval=setInterval(()=>this._countdownTick(),1e3));return}if(!this.pausedGame){clearTimeout(this._spawnTimeout);let e=this.getSpawnDelay(this.level);this._spawnTimeout=setTimeout(()=>this._spawnMole(),e)}}_switchMode(){this.mode2D=!this.mode2D,this.dispatchEvent(new CustomEvent(`toggle-change`,{detail:{checked:this.mode2D},bubbles:!0,composed:!0}))}menu(){this._clearAllTimers(),this.score=0,this.gameOver=!1,this.playing=!1,this.won=!1,this.level=1,this.streak=0,this.activeHoles=new Set,this.bombHoles=new Set,this.helmetHoles=new Set,this.helmetHitHoles=new Set,this.hitEffects={},this.molesWhacked=0,this.whackedTotal=0,this.pausedGame=!1}_countdownTick(){this.countdownVal>0?(--this.countdownVal,this.countdownVal===0?this.sounds.play(`go`,.8):this.sounds.play(`countdown`)):(clearInterval(this._tickInterval),this.countdownVal=-1,this._tickInterval=setInterval(()=>this._tick(),1e3),this._spawnTimeout=setTimeout(()=>this._spawnMole(),400))}_tick(){if(this.pausedGame)return;let e=this.timeLeft-1;e<=0?(this.timeLeft=0,this._endGame()):this.timeLeft=e}_endGame(){this.playing=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this.gameOver=!0,this.pausedGame=!1,this.streak=0,this._clearAllTimers(),this.saveScore(this.score)}_winGame(){this.playing=!1,this.activeHoles=new Set,this.bombHoles=new Set,this.hitEffects={},this.won=!0,this.gameOver=!0,this.pausedGame=!1,this.streak=0,this._clearAllTimers(),this.saveScore(this.score)}_spawnMole(){if(!this.playing||this.nextLevel||this.pausedGame)return;if(this.activeHoles.size<x(this.level)){let e=b(this.level).filter(e=>!this.activeHoles.has(e)&&!this.hitEffects[e]);if(e.length>0){let t=e[Math.floor(Math.random()*e.length)],n=new Set(this.activeHoles);if(n.add(t),this.activeHoles=n,Math.random()<w(this.level)){let e=new Set(this.bombHoles);e.add(t),this.bombHoles=e}else if(this.level>=2&&Math.random()<.2){let e=new Set(this.helmetHoles);e.add(t),this.helmetHoles=e}this._scheduleHide(t),this.sounds.play(`pop`)}}let e=this.getSpawnDelay(this.level);this._spawnTimeout=setTimeout(()=>this._spawnMole(),e)}_scheduleHide(e){let t=setTimeout(()=>{if(this._hideTimeouts.delete(t),this._moleTimers.get(e)!==t)return;if(this._moleTimers.delete(e),this.pausedGame){this._scheduleHide(e);return}if(!this.playing||this.nextLevel||!this.activeHoles.has(e))return;let n=new Set(this.activeHoles);if(n.delete(e),this.activeHoles=n,this.bombHoles.has(e)){let t=new Set(this.bombHoles);t.delete(e),this.bombHoles=t;return}this._escapingHoles=this._escapingHoles||new Set,this._escapingHoles.add(e),this.streak=0,this.sounds.play(`escape`),setTimeout(()=>this._escapingHoles?.delete(e),400)},this.getHideDelay(this.level));this._moleTimers.set(e,t),this._hideTimeouts.add(t)}_screenShake(){let e=this.renderRoot.querySelector(`.board`);e&&(e.classList.remove(`shake`),e.offsetWidth,e.classList.add(`shake`),e.addEventListener(`animationend`,()=>{e.classList.remove(`shake`)},{once:!0}))}_shakeSidebar(){let e=this.renderRoot.querySelector(`.shell-sidebar`);e&&(e.classList.remove(`shake-penalty`),e.offsetWidth,e.classList.add(`shake-penalty`),e.addEventListener(`animationend`,()=>e.classList.remove(`shake-penalty`),{once:!0}))}whack(e){if(this._reachedMax()&&this._winGame(),!this.playing||!this.activeHoles.has(e)||this.nextLevel||this.countdownVal>=0||this.pausedGame)return;let t=this.bombHoles.has(e),n=this.helmetHoles.has(e);this._moleTimers.delete(e);let r=this.renderRoot.querySelectorAll(`.hole`)[e];if(r&&this._hammerOuter){let e=r.getBoundingClientRect();if(e.width>0&&e.height>0){let t=e.left+e.width/2,n=e.top+e.height/2;this._hammerOuter.style.transform=`translate3d(${t}px, ${n}px, 0)`,this._showHammer()}}if(this._swingHammer(),t){let t=new Set(this.activeHoles);t.delete(e),this.activeHoles=t,this.score=Math.max(0,this.score-o),this.molesWhacked=Math.max(0,this.molesWhacked-2),this.streak=0,this._screenShake(),this._shakeSidebar(),this.sounds.play(`explode`),this.progressPenalty=!1,clearTimeout(this._penaltyTimeout),this.updateComplete.then(()=>{this.progressPenalty=!0,this._penaltyTimeout=setTimeout(()=>{this.progressPenalty=!1},600)}),this.hitEffects={...this.hitEffects,[e]:{time:Date.now(),isBomb:!0}};let n=setTimeout(()=>{this._hitTimeouts.delete(n);let t=new Set(this.bombHoles);t.delete(e),this.bombHoles=t;let r={...this.hitEffects};delete r[e],this.hitEffects=r},800);this._hitTimeouts.add(n);return}if(n){let t=new Set(this.helmetHoles);t.delete(e),this.helmetHoles=t;let n=new Set(this.helmetHitHoles);n.add(e),this.helmetHitHoles=n,this.sounds.play(`helmet`);let r=setTimeout(()=>{this.helmetHitHoles=new Set([...this.helmetHitHoles].filter(t=>t!==e))},450);this._hitTimeouts.add(r);return}this.sounds.play(`hit`);let i=new Set(this.activeHoles);i.delete(e),this.activeHoles=i,this.streak+=1,this.molesWhacked+=1,this.whackedTotal+=1;let s=a*C(this.streak);this.score+=s,this._hitPoints[e]=s,this.updateComplete.then(()=>this._pulseCombo()),this.hitEffects={...this.hitEffects,[e]:Date.now(),points:s},this.level<=this.level_targets.length&&this.molesWhacked>=this.level_targets[this.level-1]&&(this.nextLevel=!0);let c=setTimeout(()=>{this._hitTimeouts.delete(c);let t={...this.hitEffects};delete t[e],this.hitEffects=t,delete this._hitPoints[e]},800);this._hitTimeouts.add(c)}_moveHammerToHole(e){let t=this.renderRoot.querySelectorAll(`.hole`)[e];if(t&&this._hammerOuter){let e=t.getBoundingClientRect();if(e.width>0&&e.height>0){let t=e.left+e.width/2,n=e.top+e.height/2;this._hammerOuter.style.transform=`translate3d(${t}px, ${n}px, 0)`,this._showHammer()}}}_reachedMax(){return this.level>this.level_targets.length}_pulseCombo(){let e=this.renderRoot.querySelector(`.combo-badge`);e&&(e.classList.remove(`combo-pop`),e.offsetWidth,e.classList.add(`combo-pop`))}loadBar(){if(this.playing||(this._clearAllTimers(),this.nextLevel=!1),this.nextLevel){if(this.levelUp(),this.nextLevel=!1,this.gameOver)return this.loadBar();clearInterval(this._tickInterval),clearTimeout(this._spawnTimeout),this.activeHoles=new Set,this.countdownVal=3,this.sounds.play(`countdown`),this._tickInterval=setInterval(()=>{this._countdownTick()},1e3)}return e`<div class="shell-sidebar">
       <div class="level-placeholder">${this.level}</div>
       <score-board
         .score=${this.molesWhacked}
         .target=${this.level_targets[this.level-1]}
       ></score-board>
-    </div>`}getEscapeChance(e){return .03+.17*this._getLevelProgress(e)**2}getSpawnDelay(e){let t;t=e===1?0:e===2?.25:.25+.75*((e-2)/(this.level_targets.length-2));let n=1e3-600*t,r=400-200*t;return Math.random()*r+n}animateLoadBar(){let e=this.renderRoot.querySelector(`.shell-sidebar`);e&&(e.classList.remove(`level-up-flash`),e.offsetWidth,e.classList.add(`level-up-flash`),setTimeout(()=>{e.classList.remove(`level-up-flash`)},1200))}levelUp(){if(this.level+=1,this.molesWhacked=0,this.sounds.play(`levelup`),this._reachedMax()){this._winGame();return}this.animateLoadBar(),this.timeLeft=t+4*this.level}getHideDelay(e){let t=this._getLevelProgress(e)**1.5,n=1800-950*t,r=600-300*t;return Math.random()*r+n}_dead_zone(){if(this.playing&&this.deadzoneAlert)return!this.playing&&this.gameOver||this.won?void 0:(this.sounds.isPlaying(`alarm`)||this.sounds.play(`alarm`,.5),e`
+    </div>`}getSpawnDelay(e){let t;t=e===1?0:e===2?.25:.25+.75*((e-2)/(this.level_targets.length-2));let n=1e3-600*t,r=400-200*t;return Math.random()*r+n}animateLoadBar(){let e=this.renderRoot.querySelector(`.shell-sidebar`);e&&(e.classList.remove(`level-up-flash`),e.offsetWidth,e.classList.add(`level-up-flash`),setTimeout(()=>{e.classList.remove(`level-up-flash`)},1200))}levelUp(){if(this.level+=1,this.molesWhacked=0,this.sounds.play(`levelup`),this._reachedMax()){this._winGame();return}this.animateLoadBar(),this.timeLeft=t+4*this.level}getHideDelay(e){let t=this._getLevelProgress(e)**1.5,n=2600-1400*t,r=600-300*t;return Math.random()*r+n}_dead_zone(){if(this.playing&&this.deadzoneAlert)return!this.playing&&this.gameOver||this.won?void 0:(this.sounds.isPlaying(`alarm`)||this.sounds.play(`alarm`,.5),e`
         <div class="deadzone-alarm">
-          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
           <div class="deadzone-icon"></div>
+          <span class="deadzone-text">TOO CLOSE! STEP BACK!!</span>
         </div>
       `);this.sounds.isPlaying(`alarm`)&&this.sounds.stop(`alarm`)}_toggleSettingsView(){this.isSettingsOpen=!this.isSettingsOpen}_toggleSound(){this.isMuted=!this.isMuted,this.sounds.setVolume(+!this.isMuted)}_controlsSideBar(){return e`<div
       class="controls-sidebar ${this.isSettingsOpen?`open`:`closed`}"
+      @mouseenter=${()=>this._hideHammer()}
+      @mouseleave=${()=>this._showHammer()}
     >
       ${this.isSettingsOpen?e`<button
             class="collapse-settings-btn"
@@ -1736,6 +1862,12 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                 class="settings-sidebar-btn"
                 @click=${()=>this._toggleSettingsView()}
               ></button>`}
+          <span
+            class="link-icon ${this.hubConnected?`on`:`off`}"
+            role="img"
+            aria-label=${this.hubConnected?`Sensor hub connected`:`Sensor hub disconnected`}
+            title=${this.hubConnected?`Sensor hub connected`:`Sensor hub disconnected`}
+          ></span>
           <button
             class="sound-btn ${this.isMuted?`off`:`on`}"
             @click=${()=>this._toggleSound()}
@@ -1754,7 +1886,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
               <p>The friendliest moles in the neighborhood.</p>
               <div class="dot faded"></div>
             </div>
-          `:``}`}render(){return e`
+          `:``}`}timeUrgentTick(e){e.target===e.currentTarget&&this.timeLeft<=10&&!this.pausedGame&&this.playing&&this.sounds.play(`countdown`,.5)}render(){return e`
       <div
         class="shell-container"
         @pointermove=${this._onPointerMove}
@@ -1763,6 +1895,9 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
       >
         ${this.pausedGame?e`<div class="paused-overlay">
               <div>Paused</div>
+              ${this.hubConnected?``:e`<div class="paused-reason">
+                    Sensor hub disconnected - reconnecting...
+                  </div>`}
             </div>`:``}
         ${this.playing?this.loadBar():``}
 
@@ -1776,17 +1911,17 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                       <span
                         class="best ${this.score>this.highScore?`beaten`:``}"
                         >· Best
-                        ${y(Math.max(this.score,this.highScore))}</span
+                        ${E(Math.max(this.score,this.highScore))}</span
                       ></span
                     >
                     <div class="score-stats">
                       <div class="stat-value score">
-                        ${y(this.score)}
+                        ${E(this.score)}
                       </div>
                       ${this.streak>=2?e`<div
                             class="combo-badge ${this.streak<4?`cool`:this.streak<8?`warm`:`hot`}"
                           >
-                            ×${g(this.streak)} COMBO
+                            ×${C(this.streak)} COMBO
                           </div>`:``}
                     </div>
                     <div class="mole-progress">
@@ -1799,8 +1934,13 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                   </div>
                   <div class="stat-block right">
                     <span class="stat-label">Time Left</span>
-                    <div class="stat-value time">
-                      ${v(this.timeLeft)}
+
+                    <div
+                      class=${(this.timeLeft<=5?`stat-value time time-critical`:this.timeLeft<=10?`stat-value time time-warning`:`stat-value time`)+(this.pausedGame?` paused`:``)}
+                      @animationstart=${this.timeUrgentTick}
+                      @animationiteration=${this.timeUrgentTick}
+                    >
+                      ${T(this.timeLeft)}
                     </div>
                   </div>
                 </header>
@@ -1808,20 +1948,20 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
 
           <main class="board-wrap">
             <div class="board">
-              ${m.map(e=>this._renderHole(e))}
+              ${h.map(e=>this._renderHole(e))}
             </div>
             <div class="blob blob-a"></div>
             <div class="blob blob-b"></div>
 
             <!--
-            <div class="decor decor-tree-1"></div>
-            <div class="decor decor-tree-2"></div>
-            <div class="decor decor-tree-3"></div>
-            <div class="decor decor-bush-1"></div>
-            <div class="decor decor-bush-2"></div>
-            <div class="decor decor-bush-3"></div>
-            <div class="decor decor-bush-4"></div>
-            -->
+          <div class="decor decor-tree-1"></div>
+          <div class="decor decor-tree-2"></div>
+          <div class="decor decor-tree-3"></div>
+          <div class="decor decor-bush-1"></div>
+          <div class="decor decor-bush-2"></div>
+          <div class="decor decor-bush-3"></div>
+          <div class="decor decor-bush-4"></div>
+          -->
           </main>
 
           ${u()} ${this._footer()}
@@ -1833,9 +1973,9 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                       ${this.won?`You cleared all ${this.level_targets.length} levels! Final tally:`:e`You bashed ${this.whackedTotal} moles back into
                           their cozy tunnels.`}
                     </p>
-                    <div class="final-score">${y(this.score)}</div>
+                    <div class="final-score">${E(this.score)}</div>
                     <p class="final-best ${this.newBest?`new`:``}">
-                      ${this.newBest?`New best!`:`Best: ${y(this.highScore)}`}
+                      ${this.newBest?`New best!`:`Best: ${E(this.highScore)}`}
                     </p>
                     <button class="play-again" @click=${()=>this.startGame()}>
                       Play Again
@@ -1847,7 +1987,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                   </div>
                 </div>
               `:``}
-          ${this.countdownVal>=0?e`
+          ${this.countdownVal>=0&&!this.pausedGame?e`
                 <div class="overlay countdown-overlay">
                   <div
                     class="countdown-number ${this.countdownVal===0?`go`:``}"
@@ -1864,9 +2004,9 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
         </div>
         ${this._controlsSideBar()}
       </div>
-    `}getHighScore(){return Number(localStorage.getItem(`previous_highscore`))||0}saveScore(e){this.newBest=e>0&&e>this.getHighScore(),this.newBest&&(localStorage.setItem(`previous_highscore`,String(e)),this.highScore=e)}_renderHole(t){let n=this.activeHoles.has(t),r=this.bombHoles.has(t),i=this.hitEffects[t],o=!!this.hitEffects[t],s=o&&i.isBomb,c=this._escapingHoles?.has(t),l=`mole${n&&!r?` up`:``}${o&&!s?` hit`:``}${c?` escaping`:``}`;return e`
+    `}getHighScore(){return Number(localStorage.getItem(`previous_highscore`))||0}saveScore(e){this.newBest=e>0&&e>this.getHighScore(),this.newBest&&(localStorage.setItem(`previous_highscore`,String(e)),this.highScore=e)}_renderHole(t){let n=this.activeHoles.has(t),r=this.bombHoles.has(t),i=this.helmetHoles.has(t),o=this.helmetHitHoles.has(t),s=i||o,c=this.hitEffects[t],l=!!this.hitEffects[t],u=l&&c.isBomb,d=this._escapingHoles?.has(t),f=`mole${n&&!r?` up`:``}${l&&!u?` hit`:``}${d?` escaping`:``}`,p=this.playing&&!b(this.level).includes(t);return e`
       <button
-        class="hole"
+        class="hole${p?` locked`:``}"
         ?disabled=${!n}
         aria-label=${n?`Whack the mole`:`Empty hole`}
         @click=${()=>this.whack(t)}
@@ -1879,12 +2019,19 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                 </div>
               `:``}
 
-          <div class=${l}>
+          <div class=${f}>
+            ${s?e`
+                  <img
+                    class="helmet ${o?`helmet-hit`:``}"
+                    src="./media/pirate.png"
+                    alt="Pirate Helmet"
+                  />
+                `:``}
             <div class="eyes"><span></span><span></span></div>
             <div class="nose"></div>
           </div>
 
-          ${o&&!s?e`
+          ${l&&!u?e`
                 <div class="dust">
                   <span class="speck"></span>
                   <span class="speck"></span>
@@ -1897,7 +2044,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
                   +${this._hitPoints[t]||a}
                 </div>
               `:``}
-          ${s?e`
+          ${u?e`
                 <div class="dust bomb-dust">
                   <span class="speck"></span>
                   <span class="speck"></span>
@@ -1912,7 +2059,7 @@ import{a as e,c as t,d as n,n as r,r as i,t as a,u as o}from"./sensor-map-CuvWQx
               `:``}
         </div>
       </button>
-    `}};customElements.define(`canvas-frame`,b)})),h=o((()=>{r(),m(),a();var n=class extends i{static properties={activeTab:{type:String,state:!0}};static styles=t`
+    `}};customElements.define(`canvas-frame`,D)})),h=o((()=>{r(),m(),a();var n=class extends i{static properties={activeTab:{type:String,state:!0}};static styles=t`
     :host {
       display: block;
       min-height: 100vh;
