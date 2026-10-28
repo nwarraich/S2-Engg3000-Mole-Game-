@@ -149,7 +149,7 @@ class Canvas extends LitElement {
       countdown: "./fx/countdown.wav",
       go: "./fx/GO_2.wav",
       alarm: "./fx/alarm.wav",
-      helmet: "./fx/pirateHat.wav",
+      helmet: "./fx/piratehat.wav",
     });
   }
 
