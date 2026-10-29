@@ -1,4 +1,4 @@
-import{a as e,c as t,n,r,s as i,t as a,u as o}from"./sensor-map-CuvWQxp9.js";var s=o((()=>{n();var a=75,o=150,s=60,c=200,l=999;function u(e,t){let n=e*Math.PI/180;return{x:a-t*Math.cos(n),y:t*Math.sin(n)}}function d(e,t){return e>=0&&e<=o&&t>=s&&t<=c}var f=2500,p=3,m=10,h=1500,g=40,_=2500,v=class extends r{static properties={connected:{type:Boolean,state:!0},_angle:{type:Number,state:!0},_lastSampleTs:{type:Number,state:!0}};static styles=t`
+import{a as e,c as t,n,r,s as i,t as a,u as o}from"./sensor-map-CuvWQxp9.js";var s=o((()=>{n();var a=75,o=150,s=60,c=200,l=999;function u(e,t){let n=e*Math.PI/180;return{x:a-t*Math.cos(n),y:t*Math.sin(n)}}function d(e,t){return e>=0&&e<=o&&t>=s&&t<=c}var f=7e3,p=3,m=20,h=4e3,g=60,_=2500,v=class extends r{static properties={connected:{type:Boolean,state:!0},_angle:{type:Number,state:!0},_lastSampleTs:{type:Number,state:!0}};static styles=t`
     :host {
       display: block;
       font-family: var(--font-sans);
@@ -73,6 +73,12 @@ import{a as e,c as t,n,r,s as i,t as a,u as o}from"./sensor-map-CuvWQxp9.js";var
       margin-bottom: 12px;
     }
 
+    .readout {
+      font-size: 12px;
+      color: color-mix(in srgb, var(--foreground) 60%, transparent);
+      margin: -6px 0 10px;
+    }
+
     .direction-arrow {
       font-size: 18px;
       line-height: 1;
@@ -135,7 +141,7 @@ import{a as e,c as t,n,r,s as i,t as a,u as o}from"./sensor-map-CuvWQxp9.js";var
     .origin-dot {
       fill: var(--foreground);
     }
-  `;constructor(){super(),this.connected=!1,this._angle=180/2,this._lastSampleTs=0,this._lastDistCm=l,this._blips=[],this._angleTrail=[],this._ws=null,this._destroyed=!1,this._reconnectTimer=null,this._tickTimer=null}connectedCallback(){super.connectedCallback(),this._destroyed=!1,this._initWebSocket(),this._tickTimer=setInterval(()=>this.requestUpdate(),150)}disconnectedCallback(){super.disconnectedCallback(),this._destroyed=!0,this._tickTimer&&clearInterval(this._tickTimer),this._reconnectTimer&&clearTimeout(this._reconnectTimer),this._ws&&(this._ws.onclose=null,this._ws.close())}_initWebSocket(){this._destroyed||(this._ws=new WebSocket(`ws://192.168.4.1:8080`),this._ws.onopen=()=>{this.connected=!0},this._ws.onmessage=e=>{try{let t=JSON.parse(e.data);if(!t.radar)return;let n=t.radar.angle,r=t.radar.dist;if(typeof n!=`number`||typeof r!=`number`)return;let i=Date.now();this._angle=n,this._lastDistCm=r,this._lastSampleTs=i;let{x:a,y:o}=u(n,r);r<l&&d(a,o)&&(this._blips.push({x:a,y:o,ts:i}),this._blips.length>g&&this._blips.shift(),this._angleTrail.push({angle:n,ts:i})),this.requestUpdate()}catch(e){console.error(`Radar sweep: failed to parse message`,e)}},this._ws.onclose=()=>{this.connected=!1,!this._destroyed&&(this._reconnectTimer=setTimeout(()=>this._initWebSocket(),3e3))})}_isActive(){return this._lastSampleTs&&Date.now()-this._lastSampleTs<_}_computeDirection(){let e=Date.now();this._angleTrail=this._angleTrail.filter(t=>e-t.ts<=f);let t=this._angleTrail;if(!this._isActive())return{label:`Offline`,arrow:`—`};if(t.length<p)return{label:`No target`,arrow:`•`};let n=t[0].ts+(e-t[0].ts)/2,r=t.filter(e=>e.ts<n),i=t.filter(e=>e.ts>=n);if(r.length===0||i.length===0)return{label:`Tracking…`,arrow:`•`};let a=e=>e.reduce((e,t)=>e+t.angle,0)/e.length,o=a(i)-a(r);return o>m?{label:`Moving Right`,arrow:`▶`}:o<-10?{label:`Moving Left`,arrow:`◀`}:{label:`Stationary`,arrow:`●`}}render(){let t=this._computeDirection(),n=this._isActive(),r=Date.now(),o=180/c,d=(e,t)=>({sx:160+(e-a)*o,sy:192-t*o}),f=[s,100,140,c],p=[15,65,115,165],m=[{angle:40,label:`Lane 0`},{angle:90,label:`Lane 1`},{angle:140,label:`Lane 2`}],g=Math.min(this._lastDistCm>=l?c:this._lastDistCm,c),_=d(...Object.values(u(this._angle,g))),v=!n||r-this._lastSampleTs>400;return e`
+  `;constructor(){super(),this.connected=!1,this._angle=180/2,this._lastSampleTs=0,this._lastDistCm=l,this._blips=[],this._angleTrail=[],this._ws=null,this._destroyed=!1,this._reconnectTimer=null,this._tickTimer=null}connectedCallback(){super.connectedCallback(),this._destroyed=!1,this._initWebSocket(),this._tickTimer=setInterval(()=>this.requestUpdate(),150)}disconnectedCallback(){super.disconnectedCallback(),this._destroyed=!0,this._tickTimer&&clearInterval(this._tickTimer),this._reconnectTimer&&clearTimeout(this._reconnectTimer),this._ws&&(this._ws.onclose=null,this._ws.close())}_initWebSocket(){this._destroyed||(this._ws=new WebSocket(`ws://192.168.4.1:8080`),this._ws.onopen=()=>{this.connected=!0},this._ws.onmessage=e=>{try{let t=JSON.parse(e.data);if(!t.radar)return;let n=t.radar.angle,r=t.radar.dist;if(typeof n!=`number`||typeof r!=`number`)return;let i=Date.now();this._angle=n,this._lastDistCm=r,this._lastSampleTs=i;let{x:a,y:o}=u(n,r),s=r<l&&r<=c,f=s&&d(a,o);s&&(this._blips.push({x:a,y:o,ts:i,inFieldHit:f}),this._blips.length>g&&this._blips.shift(),this._angleTrail.push({angle:n,ts:i})),this.requestUpdate()}catch(e){console.error(`Radar sweep: failed to parse message`,e)}},this._ws.onclose=()=>{this.connected=!1,!this._destroyed&&(this._reconnectTimer=setTimeout(()=>this._initWebSocket(),3e3))})}_isActive(){return this._lastSampleTs&&Date.now()-this._lastSampleTs<_}_computeDirection(){let e=Date.now();this._angleTrail=this._angleTrail.filter(t=>e-t.ts<=f);let t=this._angleTrail;if(!this._isActive())return{label:`Offline`,arrow:`—`};if(t.length<p)return{label:`No target`,arrow:`•`};let n=t[0].ts+(e-t[0].ts)/2,r=t.filter(e=>e.ts<n),i=t.filter(e=>e.ts>=n);if(r.length===0||i.length===0)return{label:`Tracking…`,arrow:`•`};let a=e=>e.reduce((e,t)=>e+t.angle,0)/e.length,o=a(i)-a(r);return o>m?{label:`Moving Right`,arrow:`▶`}:o<-20?{label:`Moving Left`,arrow:`◀`}:{label:`Stationary`,arrow:`●`}}render(){let t=this._computeDirection(),n=this._isActive(),r=Date.now(),o=180/c,d=(e,t)=>({sx:190+(e-a)*o,sy:192-t*o}),f=[s,100,140,c],p=[15,65,115,165],m=[{angle:40,label:`Lane 0`},{angle:90,label:`Lane 1`},{angle:140,label:`Lane 2`}],g=Math.min(this._lastDistCm>=l?c:this._lastDistCm,c),_=d(...Object.values(u(this._angle,g))),v=!n||r-this._lastSampleTs>400;return e`
       <div class="shell-inner">
         <div class="status-row">
           <div class="status-pill">
@@ -152,27 +158,30 @@ import{a as e,c as t,n,r,s as i,t as a,u as o}from"./sensor-map-CuvWQxp9.js";var
           <span class="direction-arrow">${t.arrow}</span>
           ${t.label}
         </div>
+        <div class="readout">
+          ${n?`Last sample: ${Math.round(this._angle)}\u00B0 \u00B7 ${this._lastDistCm>=l?`no echo`:this._lastDistCm.toFixed(0)+` cm`}`:`Waiting for radar data…`}
+        </div>
 
         <div class="board-wrap">
           <p class="board-title">Motor Sensor Sweep</p>
-          <svg viewBox="0 0 ${320} ${200}">
+          <svg viewBox="0 0 ${380} ${200}">
             ${f.map(e=>{let t=e*o;return i`<path
                 class="range-ring"
-                d="M ${160-t} ${192} A ${t} ${t} 0 0 1 ${160+t} ${192}"
+                d="M ${190-t} ${192} A ${t} ${t} 0 0 1 ${190+t} ${192}"
               />`})}
             ${p.map(e=>{let t=d(...Object.values(u(e,c)));return i`<line
                 class="angle-line"
-                x1="${160}" y1="${192}"
+                x1="${190}" y1="${192}"
                 x2="${t.sx}" y2="${t.sy}"
               />`})}
             ${m.map(({angle:e,label:t})=>{let n=d(...Object.values(u(e,186)));return i`<text class="lane-label" x="${n.sx}" y="${n.sy}">${t}</text>`})}
-            ${this._blips.map(e=>{let t=r-e.ts;if(t>h)return null;let n=Math.max(0,1-t/h),a=d(e.x,e.y);return i`<circle cx="${a.sx}" cy="${a.sy}" r="4" fill="#ff3b3b" opacity="${n}" />`})}
+            ${this._blips.map(e=>{let t=r-e.ts;if(t>h)return null;let n=Math.max(0,1-t/h),a=d(e.x,e.y);return e.inFieldHit?i`<circle cx="${a.sx}" cy="${a.sy}" r="5" fill="#ff3b3b" opacity="${n}" />`:i`<circle cx="${a.sx}" cy="${a.sy}" r="4" fill="none" stroke="#f5a623" stroke-width="2" opacity="${n}" />`})}
             <line
               class="sweep-line ${v?`stale`:``}"
-              x1="${160}" y1="${192}"
+              x1="${190}" y1="${192}"
               x2="${_.sx}" y2="${_.sy}"
             />
-            <circle class="origin-dot" cx="${160}" cy="${192}" r="4" />
+            <circle class="origin-dot" cx="${190}" cy="${192}" r="4" />
           </svg>
         </div>
       </div>
