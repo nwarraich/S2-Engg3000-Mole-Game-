@@ -1,30 +1,33 @@
 @echo off
 title Launching Whack-A-Mole Game
+cd /d "%~dp0"
 echo =======================================================
-echo   Starting Whack-A-Mole Local Server & Game...
+echo   Starting Whack-A-Mole...
 echo =======================================================
 echo.
 
-if not exist node_modules (
-    echo [1/3] Installing dependencies...
-    call npm install
-) else (
-    echo [1/3] Dependencies found!
+:: Runs the pre-built game in dist\ with Windows' own PowerShell, so no
+:: Node.js or install step is needed. Rebuild dist\ (npm run build) and
+:: commit it whenever the game changes, or this will serve the old version.
+if not exist "dist\index.html" (
+    echo The built game is missing: dist\index.html
+    echo Run "npm run build" on a machine with Node.js, then try again.
+    pause
+    exit /b 1
 )
 
-echo [2/3] Starting Vite server...
-start /min "WhackAMole_Server" cmd /c "npm run dev"
+echo [1/2] Starting local server...
+start "WhackAMole_Server" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1"
 
-echo [3/3] Waiting for server...
-timeout /t 3 /nobreak >nul
+timeout /t 2 /nobreak >nul
 
-echo Opening browser...
+echo [2/2] Opening browser...
 start http://localhost:5173
 
 echo Game is running! Keep this window open during play.
+echo Press any key here to stop the game.
 
 pause >nul
 
-:: Kill the specific window named WhackAMole_Server on exit
+:: Kill the server window on exit
 taskkill /FI "WINDOWTITLE eq WhackAMole_Server*" /F /T >nul 2>&1
-
