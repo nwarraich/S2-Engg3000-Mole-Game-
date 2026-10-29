@@ -9,7 +9,7 @@ PlayerDetector detector;
 // RadarScanner.h for why this lives here instead of on an Aggregate board.
 // Pins chosen to avoid the ones already used by PlayerDetector.h (trig=5,
 // echo=18, LEDs=4/16/17) and the ESP32's reserved/strapping pins.
-RadarScanner radar(/*servoPin=*/13, /*trigPin=*/27, /*echoPin=*/34);
+RadarScanner radar(/*servoPin=*/13, /*trigPin=*/25, /*echoPin=*/26); //25 trig 26 echo
 
 // The Hub acts as Column 1 (Middle)
 const int MY_COLUMN = 1;
