@@ -313,8 +313,10 @@ export const canvasStyles = css`
   .mole.up {
     animation: mole-pop 0.4s var(--ease-elastic) both;
   }
+  /* Whacked: squash on impact, hold so the squinted eyes are visible,
+     then duck. Finishes inside the 0.8 s hit effect, so timing is unchanged. */
   .mole.hit {
-    animation: mole-hide 0.28s ease-in both;
+    animation: mole-whacked 0.65s ease-in both;
   }
   .mole.escaping {
     animation: mole-hide 0.28s ease-in both;
@@ -353,6 +355,18 @@ export const canvasStyles = css`
     border-radius: 50%;
     background: color-mix(in srgb, var(--foreground) 80%, transparent);
   }
+  /* Eyes squeeze shut into slanted slits when the mole is whacked. */
+  .mole.hit .eyes span {
+    height: 3.5cqw;
+    margin-top: 4cqw;
+    border-radius: 2cqw;
+  }
+  .mole.hit .eyes span:first-child {
+    transform: rotate(20deg);
+  }
+  .mole.hit .eyes span:last-child {
+    transform: rotate(-20deg);
+  }
   .nose {
     margin-top: 15cqw;
     width: 23cqw;
@@ -364,7 +378,7 @@ export const canvasStyles = css`
   .score-float {
     position: absolute;
     top: 33%;
-    left: 50%;
+    left: 26%; /* left of centre: the comic burst sits on the right */
     transform: translateX(-50%);
     font-size: 20px;
     font-weight: 700;
@@ -972,6 +986,27 @@ export const canvasStyles = css`
     }
   }
 
+  @keyframes mole-whacked {
+    0% {
+      transform: translateY(-82%) scale(0.7);
+      opacity: 1;
+    }
+    12% {
+      transform: translateY(-72%) scale(0.8, 0.58);
+    }
+    26% {
+      transform: translateY(-80%) scale(0.7);
+    }
+    55% {
+      transform: translateY(-80%) scale(0.7);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(0%) scale(0.65);
+      opacity: 0;
+    }
+  }
+
   @keyframes mole-hide {
     0% {
       transform: translateY(-52%) scale(0.7);
@@ -1030,6 +1065,98 @@ export const canvasStyles = css`
     100% {
       transform: translate(-50%, -50%) translate(var(--dx), var(--dy))
         rotate(var(--rot, 180deg)) scale(1.3);
+      opacity: 0;
+    }
+  }
+
+  /* Comic-book burst beside a whacked mole (POW!) or a hit bomb (BOOM!).
+     Plays inside the existing 0.8 s hit effect, so it never changes game
+     timing. Sits right of centre so the mole's face stays visible. System
+     fonts, so it looks the same offline in the app. */
+  .comic-burst {
+    --burst-star: polygon(50% 0%, 61% 18%, 82% 8%, 78% 30%, 100% 35%, 83% 50%,
+      100% 65%, 78% 70%, 82% 92%, 61% 82%, 50% 100%, 39% 82%, 18% 92%,
+      22% 70%, 0% 65%, 17% 50%, 0% 35%, 22% 30%, 18% 8%, 39% 18%);
+    position: absolute;
+    top: -16%;
+    left: 74%;
+    width: 58%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    z-index: 6;
+    container-type: inline-size; /* lets the text scale with the burst */
+    animation: comic-burst 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .comic-burst::before,
+  .comic-burst::after {
+    content: "";
+    position: absolute;
+    clip-path: var(--burst-star);
+  }
+  .comic-burst::before {
+    inset: 0;
+    background: #1d1d1d; /* outline */
+  }
+  .comic-burst::after {
+    inset: 7%;
+    background: #ffd23f;
+  }
+  .comic-burst span {
+    position: relative;
+    z-index: 1;
+    font-family: Impact, "Arial Black", "Helvetica Neue", sans-serif;
+    font-weight: 900;
+    font-size: 32cqw;
+    letter-spacing: 0.02em;
+    color: #e63946;
+    -webkit-text-stroke: 0.06em #1d1d1d;
+    text-shadow: 0.07em 0.07em 0 #1d1d1d;
+    transform: rotate(-10deg);
+  }
+  .comic-burst.boom {
+    top: -22%;
+    left: 72%;
+    width: 76%;
+  }
+  .comic-burst.boom::after {
+    background: #ff8c1a;
+  }
+  .comic-burst.boom span {
+    font-size: 23cqw;
+    color: #ffe066;
+  }
+  /* The board frame clips anything above the top row, so its bursts sit
+     lower right, beside the mole's body, clear of the eyes and the frame. */
+  .comic-burst.top-row {
+    top: 30%;
+    left: 76%;
+    width: 50%;
+  }
+  .comic-burst.boom.top-row {
+    top: 22%;
+    left: 74%;
+    width: 62%;
+  }
+
+  @keyframes comic-burst {
+    0% {
+      transform: translateX(-50%) scale(0.2) rotate(-25deg);
+      opacity: 0;
+    }
+    25% {
+      transform: translateX(-50%) scale(1.15) rotate(-6deg);
+      opacity: 1;
+    }
+    45% {
+      transform: translateX(-50%) scale(1) rotate(-10deg);
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(-50%) translateY(-10px) scale(0.95) rotate(-10deg);
       opacity: 0;
     }
   }
@@ -1558,7 +1685,7 @@ export const canvasStyles = css`
   .bomb-score-float {
     position: absolute;
     top: 33%;
-    left: 50%;
+    left: 22%; /* left of centre: the comic burst sits on the right */
     transform: translateX(-50%);
     font-size: 20px;
     font-weight: 800;

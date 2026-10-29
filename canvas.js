@@ -1196,6 +1196,7 @@ class Canvas extends LitElement {
                 <div class="score-float">
                   +${this._hitPoints[i] || POINTS_PER_HIT}
                 </div>
+                <div class="comic-burst pow${i < 3 ? " top-row" : ""}"><span>POW!</span></div>
               `
             : ""}
           ${isBombHit
@@ -1211,6 +1212,7 @@ class Canvas extends LitElement {
                   <span class="speck"></span>
                 </div>
                 <div class="bomb-score-float">-20</div>
+                <div class="comic-burst boom${i < 3 ? " top-row" : ""}"><span>BOOM!</span></div>
               `
             : ""}
         </div>
