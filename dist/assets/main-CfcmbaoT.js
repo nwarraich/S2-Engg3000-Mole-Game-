@@ -2170,7 +2170,9 @@ import{a as e,c as t,g as n,h as r,i,n as a,o,p as s,r as c,s as l,t as u,u as d
                 <div class="score-float">
                   +${this._hitPoints[e]||u}
                 </div>
-                <div class="comic-burst pow${e<3?` top-row`:``}"><span>POW!</span></div>
+                <div class="comic-burst pow${e<3?` top-row`:``}">
+                  <span>POW!</span>
+                </div>
               `:``}
           ${c?d`
                 <div class="dust bomb-dust">
@@ -2184,7 +2186,9 @@ import{a as e,c as t,g as n,h as r,i,n as a,o,p as s,r as c,s as l,t as u,u as d
                   <span class="speck"></span>
                 </div>
                 <div class="bomb-score-float">-20</div>
-                <div class="comic-burst boom${e<3?` top-row`:``}"><span>BOOM!</span></div>
+                <div class="comic-burst boom${e<3?` top-row`:``}">
+                  <span>BOOM!</span>
+                </div>
               `:``}
         </div>
       </button>
